@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#a9dcc7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="家計簿">
+<title>家計簿</title>
+<style>
+:root{
+  --mint:#a9dcc7;
+  --mint-d:#7fc6a9;
+  --mint-l:#cbead9;
+  --mint-s:#eaf6f0;
+  --bg:#ffffff;
+  --bg2:#f4f4ef;
+  --cream:#faf9ef;
+  --line:#e7e7df;
+  --line2:#f0f0e9;
+  --ink:#4a4a4a;
+  --ink2:#8d8d86;
+  --ink3:#b5b5ad;
+  --red:#e2574c;
+  --blue:#4a90d9;
+  --orange:#f0932b;
+  --yellow:#e8b83c;
+  --green:#5aab63;
+  --shadow:0 1px 3px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  background:var(--bg2);color:var(--ink);font-size:15px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;overflow:hidden;
+}
+input,button,select,textarea{font-family:inherit;font-size:inherit;color:inherit;}
+button{background:none;border:none;cursor:pointer;}
+.num{font-variant-numeric:tabular-nums;letter-spacing:.02em;}
+
+/* ============ SHELL ============ */
+.app{
+  position:relative;max-width:520px;margin:0 auto;height:100vh;height:100dvh;background:var(--bg);
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,.08);
+}
+/* HEADER */
+.topbar{
+  flex:0 0 auto;background:var(--mint);padding:10px 14px;
+  padding-top:calc(10px + env(safe-area-inset-top));
+  display:flex;align-items:center;gap:10px;min-height:60px;
+}
+.tb-title{flex:1;text-align:center;font-size:17px;font-weight:600;color:#3f5f52;}
+.tb-icon{
+  width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.55);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:#3f5f52;
+}
+.tb-icon svg{width:21px;height:21px;}
+.tb-icon:active{background:rgba(255,255,255,.85);}
+.tb-chip{
+  height:42px;padding:0 16px;border-radius:21px;background:rgba(255,255,255,.55);
+  color:#3f5f52;font-size:14px;font-weight:600;flex:0 0 auto;
+}
+.seg{
+  flex:1;height:42px;background:var(--mint-l);border-radius:21px;display:flex;
+  padding:3px;position:relative;
+}
+.seg button{
+  flex:1;border-radius:19px;font-size:15px;font-weight:600;color:#5b7f6f;z-index:1;
+  transition:color .18s;
+}
+.seg button.on{color:#3f5f52;}
+.seg .thumb{
+  position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);
+  background:#fff;border-radius:19px;box-shadow:0 1px 3px rgba(0,0,0,.12);
+  transition:transform .22s cubic-bezier(.4,0,.2,1);
+}
+.seg.b .thumb{transform:translateX(100%);}
+
+/* SCROLL AREA */
+.screens{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+.screen{display:none;padding-bottom:24px;}
+.screen.on{display:block;}
+#s-entry.on{padding-bottom:0;}
+
+/* TABBAR */
+.tabbar{
+  flex:0 0 auto;display:flex;background:#fff;border-top:1px solid var(--line);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 0 4px;border-radius:14px;color:var(--ink2);font-size:11px;
+}
+.tab svg{width:23px;height:23px;}
+.tab.on{color:var(--mint-d);background:#f2f8f5;}
+
+/* ============ ROWS (entry) ============ */
+.row{
+  display:flex;align-items:center;gap:10px;padding:14px 18px;
+  border-bottom:1px solid var(--line2);min-height:58px;
+}
+.row-label{font-size:15px;color:var(--ink);flex:0 0 54px;}
+.row-input{
+  flex:1;border:none;outline:none;font-size:15px;background:none;padding:6px 0;
+}
+.row-input::placeholder{color:var(--ink3);}
+.nav-arrow{
+  flex:0 0 auto;width:30px;height:34px;color:var(--ink2);font-size:20px;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+}
+.date-pill{
+  flex:1;height:42px;background:var(--cream);border-radius:8px;
+  font-size:16px;font-weight:600;color:var(--ink);
+}
+.amount-row{background:#fff;}
+.amount-input{
+  flex:1;border:none;outline:none;background:var(--cream);border-radius:8px;
+  height:46px;padding:0 12px;font-size:26px;font-weight:700;text-align:left;
+  font-variant-numeric:tabular-nums;
+}
+.yen{color:var(--ink2);font-size:15px;flex:0 0 auto;}
+.calc-row{display:flex;gap:6px;padding:0 18px 12px;flex-wrap:wrap;}
+.calc-chip{
+  padding:7px 12px;border-radius:16px;background:var(--bg2);color:var(--ink2);
+  font-size:13px;font-weight:600;
+}
+.calc-chip:active{background:var(--mint-s);color:var(--mint-d);}
+
+/* mini calendar in entry */
+.entry-cal{padding:10px 14px 14px;border-bottom:1px solid var(--line2);}
+.mc-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px;}
+.mc-title{font-size:15px;font-weight:600;}
+.mc-nav{display:flex;gap:6px;}
+.mc-nav button{width:34px;height:30px;color:var(--mint-d);font-size:19px;}
+.mc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;}
+.mc-dow{font-size:11px;color:var(--ink2);padding:4px 0;}
+.mc-dow.sat{color:var(--blue);} .mc-dow.sun{color:var(--red);}
+.mc-day{padding:9px 0;border-radius:10px;font-size:15px;color:var(--ink);}
+.mc-day.out{color:var(--ink3);}
+.mc-day.sel{background:var(--mint-s);color:var(--mint-d);font-weight:700;}
+.mc-day.today{color:var(--mint-d);font-weight:700;}
+
+/* quick items */
+.quick-wrap{padding:12px 14px 4px;}
+.quick-title{font-size:12px;color:var(--ink2);margin:0 4px 8px;}
+.quick-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;}
+.quick-row::-webkit-scrollbar{display:none;}
+.quick-btn{
+  flex:0 0 auto;padding:8px 13px;border:1px solid var(--line);border-radius:14px;
+  background:#fff;display:flex;align-items:center;gap:7px;
+}
+.quick-btn svg{width:17px;height:17px;}
+.quick-btn b{font-size:13px;font-weight:600;}
+.quick-btn span{font-size:12px;color:var(--ink2);}
+
+/* categories */
+.cat-section{padding:16px 14px 10px;}
+.cat-title{font-size:16px;font-weight:600;margin:0 4px 12px;}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+.cat-cell{
+  background:#fff;border:1px solid var(--line);border-radius:10px;
+  padding:12px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:6px;
+  transition:background .12s,border-color .12s;
+}
+.cat-cell svg{width:30px;height:30px;}
+.cat-cell span{font-size:13px;color:var(--ink);text-align:center;line-height:1.2;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;}
+.cat-cell.sel{border-color:var(--mint-d);background:var(--mint-s);}
+.cat-cell.add{color:var(--ink2);}
+.cat-cell.add span{font-size:12px;color:var(--ink2);}
+
+/* entry footer */
+.entry-foot{
+  flex:0 0 auto;background:var(--bg2);border-top:1px solid var(--line);
+  padding:10px 16px 12px;display:none;
+}
+.entry-foot.on{display:block;}
+.foot-hint{
+  font-size:12px;color:var(--ink2);text-align:center;margin-bottom:8px;
+  display:flex;justify-content:center;gap:12px;flex-wrap:wrap;
+}
+.foot-hint b{color:var(--ink);font-weight:600;}
+.foot-hint .good{color:var(--green);} .foot-hint .bad{color:var(--red);}
+.cta{
+  width:100%;height:52px;border-radius:26px;background:var(--mint);color:#fff;
+  font-size:17px;font-weight:700;letter-spacing:.02em;box-shadow:0 2px 6px rgba(127,198,169,.4);
+}
+.cta:active{background:var(--mint-d);}
+.cta.income{background:#8fc7e8;box-shadow:0 2px 6px rgba(143,199,232,.4);}
+
+/* ============ COMMON BLOCKS ============ */
+.month-bar{
+  display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line2);
+}
+.month-bar button.mb-arrow{width:34px;height:34px;color:var(--ink2);font-size:20px;}
+.month-bar .mb-mid{
+  flex:1;text-align:center;font-size:16px;font-weight:600;
+}
+.month-bar .mb-mid small{font-size:12px;color:var(--ink2);font-weight:400;margin-left:4px;}
+.sec-title{font-size:13px;color:var(--ink2);padding:16px 18px 6px;}
+.list-row{
+  display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line2);
+  background:#fff;width:100%;text-align:left;
+}
+.list-row svg.ic{width:26px;height:26px;flex:0 0 auto;}
+.lr-main{flex:1;min-width:0;}
+.lr-name{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.lr-sub{font-size:11px;color:var(--ink2);margin-top:1px;}
+.lr-val{font-size:15px;font-weight:600;flex:0 0 auto;text-align:right;}
+.lr-pct{font-size:11px;color:var(--ink2);flex:0 0 auto;width:44px;text-align:right;}
+.chev{color:var(--ink3);font-size:17px;flex:0 0 auto;}
+.empty{padding:40px 20px;text-align:center;color:var(--ink3);font-size:13px;}
+
+/* summary cards */
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px;}
+.sum-box{
+  border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+  display:flex;align-items:center;justify-content:space-between;background:#fff;
+}
+.sum-box.wide{grid-column:1 / -1;}
+.sum-box .lbl{font-size:13px;color:var(--ink2);}
+.sum-box .val{font-size:17px;font-weight:700;}
+.val.exp{color:var(--red);} .val.inc{color:var(--blue);}
+.val.pos{color:var(--blue);} .val.neg{color:var(--red);}
+
+/* calendar view */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line2);}
+.cal-dow{
+  text-align:center;font-size:11px;color:var(--ink2);padding:6px 0;background:var(--cream);
+  border-bottom:1px solid var(--line2);
+}
+.cal-dow.sat{color:var(--blue);} .cal-dow.sun{color:var(--red);}
+.cal-cell{
+  min-height:56px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);
+  padding:4px 4px 3px;display:flex;flex-direction:column;align-items:flex-start;
+  background:#fff;text-align:left;
+}
+.cal-cell:nth-child(7n){border-right:none;}
+.cal-cell.out{background:var(--cream);}
+.cal-cell .d{font-size:12px;color:var(--ink);}
+.cal-cell.out .d{color:var(--ink3);}
+.cal-cell.sat .d{color:var(--blue);} .cal-cell.sun .d{color:var(--red);}
+.cal-cell.today .d{
+  background:var(--mint);color:#fff;border-radius:50%;width:19px;height:19px;
+  display:flex;align-items:center;justify-content:center;font-weight:700;
+}
+.cal-cell.sel{background:var(--mint-s);}
+.cal-cell .amt{margin-top:auto;width:100%;text-align:right;font-size:10.5px;color:var(--red);
+  font-variant-numeric:tabular-nums;overflow:hidden;}
+.cal-cell .amt.in{color:var(--blue);}
+.day-head{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--cream);padding:6px 18px;font-size:12px;color:var(--ink2);
+  border-bottom:1px solid var(--line2);position:sticky;top:0;z-index:2;
+}
+.day-head.hl{background:var(--mint-s);color:var(--mint-d);font-weight:600;}
+.day-head .dh-add{color:var(--mint-d);font-size:17px;padding:0 6px;}
+
+/* report */
+.donut-wrap{display:flex;justify-content:center;padding:18px 0 6px;position:relative;}
+.donut{width:210px;height:210px;}
+.donut-center{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;
+}
+.donut-center .dc-lbl{font-size:11px;color:var(--ink2);}
+.donut-center .dc-val{font-size:21px;font-weight:700;}
+.mini-seg{display:flex;padding:10px 14px 4px;gap:0;border-bottom:1px solid var(--line2);}
+.mini-seg button{
+  flex:1;padding:9px 0;font-size:14px;color:var(--ink2);border-bottom:2px solid transparent;
+}
+.mini-seg button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink);}
+.ybar-row{display:flex;align-items:center;gap:10px;padding:8px 18px;}
+.ybar-lbl{width:38px;font-size:12px;color:var(--ink2);flex:0 0 auto;}
+.ybar-track{flex:1;height:16px;background:var(--bg2);border-radius:8px;overflow:hidden;display:flex;}
+.ybar-fill{height:100%;background:var(--orange);}
+.ybar-fill.in{background:var(--blue);opacity:.6;}
+.ybar-val{width:76px;text-align:right;font-size:12px;flex:0 0 auto;font-variant-numeric:tabular-nums;}
+
+/* budget */
+.bud-row{padding:14px 18px;border-bottom:1px solid var(--line2);background:#fff;width:100%;text-align:left;}
+.bud-top{display:flex;align-items:center;gap:9px;margin-bottom:7px;}
+.bud-top svg{width:22px;height:22px;flex:0 0 auto;}
+.bud-name{font-size:15px;flex:1;font-weight:600;}
+.bud-remain{font-size:12px;color:var(--ink2);}
+.bud-remain b{font-size:14px;margin-left:4px;}
+.bar{height:9px;border-radius:5px;background:var(--bg2);overflow:hidden;}
+.bar > i{display:block;height:100%;border-radius:5px;background:var(--mint-d);transition:width .3s;}
+.bar > i.warn{background:var(--yellow);} .bar > i.over{background:var(--orange);}
+.bud-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-top:5px;}
+
+/* assist card */
+.assist{
+  margin:12px 14px;border-radius:14px;background:linear-gradient(135deg,#eaf6f0,#f6f4e8);
+  padding:14px 16px;border:1px solid var(--mint-l);
+}
+.assist-top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:4px;}
+.assist-lbl{font-size:12px;color:#6b8c7c;}
+.assist-val{font-size:30px;font-weight:800;color:#3f7f65;line-height:1.1;}
+.assist-val small{font-size:14px;font-weight:600;margin-left:2px;}
+.assist-sub{font-size:11.5px;color:#7c8f86;}
+.assist-stats{display:flex;gap:8px;margin-top:12px;}
+.astat{flex:1;background:rgba(255,255,255,.7);border-radius:10px;padding:8px 6px;text-align:center;}
+.astat .n{font-size:16px;font-weight:700;}
+.astat .t{font-size:10px;color:var(--ink2);margin-top:1px;}
+.assist-goal{margin-top:12px;}
+.assist-goal .bar{height:7px;background:rgba(255,255,255,.75);}
+.assist-goal .bar > i{background:linear-gradient(90deg,#7fc6a9,#e8b83c);}
+.assist-goal-txt{display:flex;justify-content:space-between;font-size:11px;color:#6b8c7c;margin-bottom:5px;}
+
+/* menu */
+.menu-group{margin-top:14px;}
+.menu-group h3{font-size:12px;color:var(--ink2);padding:0 18px 6px;font-weight:500;}
+.menu-item{
+  display:flex;align-items:center;gap:13px;padding:15px 18px;border-bottom:1px solid var(--line2);
+  background:#fff;width:100%;text-align:left;
+}
+.menu-item svg{width:22px;height:22px;color:var(--mint-d);flex:0 0 auto;}
+.menu-item .mi-t{flex:1;font-size:15px;}
+.menu-item .mi-s{font-size:12px;color:var(--ink2);}
+.sync-pill{
+  display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink2);
+  background:var(--bg2);border-radius:12px;padding:4px 10px;
+}
+.sync-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--ink3);}
+.sync-pill.ok .dot{background:var(--green);} .sync-pill.ng .dot{background:var(--red);}
+
+/* ============ OVERLAYS ============ */
+.subpage{
+  position:fixed;inset:0;z-index:60;background:var(--bg);max-width:520px;margin:0 auto;
+  display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease;
+  visibility:hidden;
+}
+.subpage.on{transform:translateX(0);visibility:visible;}
+.sub-body{flex:1;overflow-y:auto;padding-bottom:40px;-webkit-overflow-scrolling:touch;}
+
+.sheet-wrap{
+  position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.35);
+  display:flex;align-items:flex-end;justify-content:center;opacity:0;visibility:hidden;
+  transition:opacity .2s;
+}
+.sheet-wrap.on{opacity:1;visibility:visible;}
+.sheet{
+  width:100%;max-width:520px;background:#fff;border-radius:18px 18px 0 0;
+  max-height:88dvh;overflow-y:auto;transform:translateY(20px);transition:transform .22s;
+  padding-bottom:calc(14px + env(safe-area-inset-bottom));
+}
+.sheet-wrap.on .sheet{transform:translateY(0);}
+.sheet-head{
+  display:flex;align-items:center;padding:14px 16px 10px;border-bottom:1px solid var(--line2);
+  position:sticky;top:0;background:#fff;z-index:2;
+}
+.sheet-head h3{flex:1;font-size:16px;font-weight:600;}
+.sheet-head button{color:var(--mint-d);font-size:15px;font-weight:600;padding:4px 6px;}
+.sheet-head button.del{color:var(--red);}
+.sheet-pad{padding:14px 16px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12px;color:var(--ink2);margin-bottom:5px;}
+.field input,.field select,.field textarea{
+  width:100%;border:1px solid var(--line);border-radius:9px;padding:11px 12px;
+  background:var(--cream);outline:none;font-size:15px;
+}
+.field input:focus,.field select:focus{border-color:var(--mint-d);}
+.field.amt input{font-size:22px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;}
+.btn{
+  width:100%;height:48px;border-radius:24px;background:var(--mint);color:#fff;
+  font-size:16px;font-weight:700;margin-top:6px;
+}
+.btn.sub{background:var(--bg2);color:var(--ink);}
+.btn.danger{background:#f4d7d4;color:var(--red);}
+.btn.line{background:#fff;border:1px solid var(--mint-d);color:var(--mint-d);}
+.btn-row{display:flex;gap:8px;}
+.btn-row .btn{margin-top:0;}
+.chips{display:flex;flex-wrap:wrap;gap:7px;}
+.chip{
+  padding:8px 13px;border-radius:16px;border:1px solid var(--line);font-size:13px;background:#fff;
+}
+.chip.on{border-color:var(--mint-d);background:var(--mint-s);color:var(--mint-d);font-weight:600;}
+.icon-pick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
+.icon-pick button{
+  aspect-ratio:1;border:1px solid var(--line);border-radius:9px;display:flex;
+  align-items:center;justify-content:center;background:#fff;
+}
+.icon-pick button svg{width:22px;height:22px;}
+.icon-pick button.on{border-color:var(--mint-d);background:var(--mint-s);}
+.color-pick{display:flex;gap:8px;flex-wrap:wrap;}
+.color-pick button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;}
+.color-pick button.on{border-color:var(--ink);}
+
+/* login */
+.login{
+  position:fixed;inset:0;z-index:80;background:linear-gradient(160deg,#a9dcc7,#eaf6f0 55%,#faf9ef);
+  display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto;
+}
+.login.on{display:flex;}
+.login-card{
+  width:100%;max-width:380px;background:#fff;border-radius:20px;padding:26px 22px 22px;
+  box-shadow:0 8px 30px rgba(0,0,0,.12);
+}
+.login-logo{font-size:24px;font-weight:700;text-align:center;color:#3f7f65;letter-spacing:.06em;}
+.login-lead{font-size:12.5px;color:var(--ink2);text-align:center;margin:8px 0 20px;line-height:1.6;}
+.login-err{font-size:12.5px;color:var(--red);min-height:18px;margin-bottom:4px;}
+
+.toast{
+  position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);z-index:90;
+  background:rgba(45,55,50,.94);color:#fff;padding:11px 20px;border-radius:22px;font-size:14px;
+  opacity:0;visibility:hidden;transition:all .22s;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.2);
+}
+.toast.on{opacity:1;visibility:visible;transform:translate(-50%,0);}
+.toast.err{background:rgba(200,70,60,.95);}
+
+.note{font-size:12px;color:var(--ink2);line-height:1.6;padding:10px 18px;}
+.divider{height:9px;background:var(--bg2);border-top:1px solid var(--line2);border-bottom:1px solid var(--line2);}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <header class="topbar" id="topbar"></header>
+  <div class="screens" id="screens">
+
+    <!-- ========== 入力 ========== -->
+    <section class="screen on" id="s-entry">
+      <div class="row">
+        <span class="row-label">日付</span>
+        <button class="nav-arrow" onclick="shiftEntryDate(-1)">‹</button>
+        <button class="date-pill num" id="entry-date" onclick="toggleEntryCal()"></button>
+        <button class="nav-arrow" onclick="shiftEntryDate(1)">›</button>
+      </div>
+      <div class="entry-cal" id="entry-cal" hidden></div>
+      <div class="row">
+        <span class="row-label">メモ</span>
+        <input class="row-input" id="entry-memo" placeholder="未入力" autocomplete="off">
+      </div>
+      <div class="row amount-row">
+        <span class="row-label" id="entry-amt-label">支出</span>
+        <input class="amount-input num" id="entry-amount" inputmode="numeric" value="0"
+               onfocus="onAmountFocus()" oninput="onAmountInput()">
+        <span class="yen">円</span>
+      </div>
+      <div class="calc-row">
+        <button class="calc-chip" onclick="addAmount(100)">+100</button>
+        <button class="calc-chip" onclick="addAmount(500)">+500</button>
+        <button class="calc-chip" onclick="addAmount(1000)">+1,000</button>
+        <button class="calc-chip" onclick="addAmount(5000)">+5,000</button>
+        <button class="calc-chip" onclick="addAmount(10000)">+1万</button>
+        <button class="calc-chip" onclick="clearAmount()">C</button>
+      </div>
+      <div class="quick-wrap" id="entry-quick-wrap">
+        <div class="quick-title">よく使う入力</div>
+        <div class="quick-row" id="entry-quick"></div>
+      </div>
+      <div class="cat-section">
+        <div class="cat-title">カテゴリー</div>
+        <div class="cat-grid" id="entry-cats"></div>
+      </div>
+    </section>
+
+    <!-- ========== カレンダー ========== -->
+    <section class="screen" id="s-calendar"></section>
+
+    <!-- ========== レポート ========== -->
+    <section class="screen" id="s-report"></section>
+
+    <!-- ========== 予算 ========== -->
+    <section class="screen" id="s-budget"></section>
+
+    <!-- ========== メニュー ========== -->
+    <section class="screen" id="s-menu"></section>
+  </div>
+
+  <div class="entry-foot on" id="entry-foot">
+    <div class="foot-hint" id="foot-hint"></div>
+    <button class="cta" id="entry-cta" onclick="submitEntry()">支出を入力する</button>
+  </div>
+
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+
+<div class="login" id="login">
+  <div class="login-card">
+    <div class="login-logo">家計簿</div>
+    <div class="login-lead">スマホとPCで同じ家計簿を使うには、同じアカウントでログインします。</div>
+    <div class="field"><label>メールアドレス</label>
+      <input id="lg-mail" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com"></div>
+    <div class="field"><label>パスワード（6文字以上）</label>
+      <input id="lg-pass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <div id="lg-err" class="login-err"></div>
+    <button class="btn" onclick="doLogin()">ログイン</button>
+    <button class="btn line" style="margin-top:8px" onclick="doSignup()">はじめて／アカウントを作る</button>
+    <button class="btn sub" style="margin-top:8px" onclick="useLocalOnly()">ログインせずこの端末だけで使う</button>
+    <div class="note" style="padding:12px 0 0;text-align:center">
+      入力したパスワードはこの端末とFirebaseの認証にだけ使われます。
+    </div>
+  </div>
+</div>
+
+<div class="subpage" id="subpage">
+  <header class="topbar">
+    <button class="tb-icon" onclick="closeSub()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="tb-title" id="sub-title"></div>
+    <div class="tb-icon" style="visibility:hidden"></div>
+  </header>
+  <div class="sub-body" id="sub-body"></div>
+</div>
+
+<div class="sheet-wrap" id="sheet-wrap" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================================
+   1. アイコン
+   ========================================================================= */
+const P = {
+  plate:'<circle cx="14" cy="12" r="6"/><path d="M4 3.5v5.2a1.7 1.7 0 0 0 3.4 0V3.5M5.7 8.7V20.5"/>',
+  icecream:'<path d="M6.8 8.2a5.2 5.2 0 0 1 10.4 0z"/><path d="M7.4 8.5 12 20.8l4.6-12.3"/>',
+  bread:'<path d="M4 10c0-2.8 2.5-4.5 5.5-4.5h5.6c2.9 0 4.9 1.6 4.9 3.9 0 1.5-1.1 2.6-2.5 2.6h-.5v6a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-4"/><path d="M6 12.5h11"/>',
+  coffee:'<path d="M4.5 8.5h12v5.2a5.2 5.2 0 0 1-5.2 5.2H9.7A5.2 5.2 0 0 1 4.5 13.7z"/><path d="M16.5 9.8h1.6a2.4 2.4 0 0 1 0 4.8h-1.6"/><path d="M8 3.6c0 1.2-1 1.4-1 2.6M11.8 3.2c0 1.2-1 1.5-1 2.7"/>',
+  bottle:'<path d="M10 3h4v3h-4z"/><path d="M8.6 6h6.8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8.6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6.6 11.5h10.8"/>',
+  droplet:'<path d="M12 3.4C8.7 7.3 6.6 9.9 6.6 12.9a5.4 5.4 0 0 0 10.8 0c0-3-2.1-5.6-5.4-9.5z"/>',
+  drops:'<path d="M6 4.5C4.3 6.6 3.4 7.9 3.4 9.3a2.6 2.6 0 0 0 5.2 0C8.6 7.9 7.7 6.6 6 4.5z"/><path d="M12 4.5c-1.7 2.1-2.6 3.4-2.6 4.8a2.6 2.6 0 0 0 5.2 0c0-1.4-.9-2.7-2.6-4.8z"/><path d="M18 4.5c-1.7 2.1-2.6 3.4-2.6 4.8a2.6 2.6 0 0 0 5.2 0c0-1.4-.9-2.7-2.6-4.8z"/><path d="M9 13.5c-1.7 2.1-2.6 3.4-2.6 4.8a2.6 2.6 0 0 0 5.2 0c0-1.4-.9-2.7-2.6-4.8z"/><path d="M15 13.5c-1.7 2.1-2.6 3.4-2.6 4.8a2.6 2.6 0 0 0 5.2 0c0-1.4-.9-2.7-2.6-4.8z"/>',
+  bulb:'<path d="M9.5 18.5h5M10.2 21h3.6"/><path d="M12 3a5.8 5.8 0 0 0-3.5 10.4c.6.5 1 1.3 1.1 2.1h4.8c.1-.8.5-1.6 1.1-2.1A5.8 5.8 0 0 0 12 3z"/>',
+  phone:'<path d="M6.4 3.4 9 3l2.1 4.6-2.3 1.6a12.4 12.4 0 0 0 6 6l1.6-2.3L21 15l-.4 2.6c-.2 1-1.1 1.7-2.1 1.6C10.7 18.4 5.6 13.3 4.8 5.5c-.1-1 .6-1.9 1.6-2.1z"/>',
+  glasses:'<circle cx="6.3" cy="14" r="3.3"/><circle cx="17.7" cy="14" r="3.3"/><path d="M9.6 13.7c.6-.9 1.4-1.3 2.4-1.3s1.8.4 2.4 1.3M3.2 12.3 5 8.6M20.8 12.3 19 8.6"/>',
+  star:'<path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z"/>',
+  car:'<path d="M5 16.2v2.3a1 1 0 0 0 1 1h1.4a1 1 0 0 0 1-1v-2.3M14.6 16.2v2.3a1 1 0 0 0 1 1H17a1 1 0 0 0 1-1v-2.3"/><path d="M4 15.4v-4l1.8-4.2A2 2 0 0 1 7.6 6h8.8a2 2 0 0 1 1.8 1.2L20 11.4v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M5 11.4h14M7.2 13.8h1.4M15.4 13.8h1.4"/>',
+  plane:'<path d="M10.3 3.6a1.7 1.7 0 0 1 3.4 0l.7 5.8 6.3 3.4c.4.2.6.6.6 1v1.4l-7.5-2-.5 4.1 2.3 1.7v1.3L12 19.7l-3.6.6v-1.3l2.3-1.7-.5-4.1-7.5 2v-1.4c0-.4.2-.8.6-1l6.3-3.4z"/>',
+  pants:'<path d="M6.8 3.2h10.4l-.7 8.2-.8 9.4h-3.4L12 12.4l-.3 8.4H8.3l-.8-9.4z"/><path d="M6.9 6.4h10.2"/>',
+  wine:'<path d="M6.8 3.5h10.4l-.8 5A4.8 4.8 0 0 1 12 12.4 4.8 4.8 0 0 1 7.6 8.5z"/><path d="M12 12.4v6.8M8.4 19.6h7.2"/>',
+  cart:'<circle cx="9.6" cy="19.4" r="1.4"/><circle cx="17" cy="19.4" r="1.4"/><path d="M2.8 4h2.4l2.4 10.7a1.6 1.6 0 0 0 1.6 1.2h8.1a1.6 1.6 0 0 0 1.6-1.2L21 7.6H5.9"/>',
+  house:'<path d="M3.6 10.6 12 3.8l8.4 6.8V20a1 1 0 0 1-1 1H4.6a1 1 0 0 1-1-1z"/><path d="M9.4 21v-5.8h5.2V21"/>',
+  party:'<path d="m3 21 4.8-13.2 8.4 8.4z"/><path d="M12.4 6.6c.6-1.5 2.3-2.2 3.6-1.4M17.2 3v2.4M20.8 6.9l-2 1M20.4 12.4l-2.2-1.1M8.4 12.4l3.6 3.4"/>',
+  couple:'<circle cx="7.6" cy="7.4" r="3.1"/><circle cx="16.4" cy="7.4" r="3.1"/><path d="M2.6 19.4c0-2.7 2.2-4.5 5-4.5s5 1.8 5 4.5M11.4 19.4c0-2.7 2.2-4.5 5-4.5s5 1.8 5 4.5"/>',
+  gift:'<path d="M3.4 8.2h17.2v3.6H3.4z"/><path d="M4.9 11.8h14.2v8.1a1 1 0 0 1-1 1H5.9a1 1 0 0 1-1-1z"/><path d="M12 8.2v12.7"/><path d="M12 8.2S9.3 8.3 8.2 7A2 2 0 0 1 11.1 4C12.3 5 12 8.2 12 8.2zM12 8.2s2.7.1 3.8-1.2A2 2 0 0 0 12.9 4C11.7 5 12 8.2 12 8.2z"/>',
+  wallet:'<path d="M3.6 7.6A2.6 2.6 0 0 1 6.2 5h11.2a1 1 0 0 1 1 1v2.2"/><path d="M3.6 7.6V18a2.6 2.6 0 0 0 2.6 2.6h12.6a1.6 1.6 0 0 0 1.6-1.6v-7.4a1.6 1.6 0 0 0-1.6-1.6H6.2"/><circle cx="16" cy="15.3" r="1.2"/>',
+  moneybag:'<path d="M9.2 3h5.6l-1.5 3.2h-2.6z"/><path d="M13.4 6.2c3.1 1.3 5.4 4.5 5.4 8.1 0 3.5-2.7 5.9-6.8 5.9s-6.8-2.4-6.8-5.9c0-3.6 2.3-6.8 5.4-8.1z"/><path d="M12 10.2v6.2M10.2 12h3.6M10.2 14.6h3.6"/>',
+  coins:'<ellipse cx="12" cy="6.4" rx="7" ry="2.8"/><path d="M5 6.4v5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-5"/><path d="M5 11.4v5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-5"/>',
+  handcoins:'<circle cx="15.4" cy="6.4" r="3.4"/><path d="M3 14.6 7.2 19h6.2l5.3-3.4a1.5 1.5 0 0 0-1.6-2.5l-3.6 1.7"/><path d="M8.4 14.6h3.7a1.7 1.7 0 0 0 0-3.4H9.4L7.2 9.6H3"/>',
+  dress:'<path d="M9 3h6l-.5 3.4L19.4 20c-2.2 1.1-12.6 1.1-14.8 0L9.5 6.4z"/><path d="M9.4 6.4h5.2"/>',
+  piggy:'<path d="M3.6 12.6c0-3.7 3.7-6.2 8.4-6.2 1 0 2 .1 2.9.3l3.1-2-.4 3.3c1.2.9 2.1 2.1 2.4 3.4h2v3.5h-2.2c-.5.9-1.2 1.7-2.1 2.3v3.3h-3.1v-1.9c-.8.2-1.7.2-2.6.2s-1.8-.1-2.6-.3v2H6.3v-3.4c-1.7-1.2-2.7-2.8-2.7-4.5z"/><circle cx="7.6" cy="12" r=".9"/>',
+  medical:'<path d="M9.2 3h5.6v6.2H21v5.6h-6.2V21H9.2v-6.2H3V9.2h6.2z"/>',
+  train:'<rect x="5.6" y="3.4" width="12.8" height="12.6" rx="3.2"/><path d="M5.6 11.4h12.8M8 20.6l1.8-2.8M16 20.6l-1.8-2.8"/><circle cx="9.2" cy="13.6" r=".9"/><circle cx="14.8" cy="13.6" r=".9"/>',
+  wifi:'<path d="M2.4 8.4a14.2 14.2 0 0 1 19.2 0M5.4 12a10 10 0 0 1 13.2 0M8.4 15.5a6 6 0 0 1 7.2 0"/><circle cx="12" cy="19.2" r="1.3"/>',
+  tag:'<path d="M3.6 11.6V5a1.4 1.4 0 0 1 1.4-1.4h6.6l8.8 8.8-8 8z"/><circle cx="7.8" cy="7.8" r="1.3"/>',
+  book:'<path d="M4 4.4A1.4 1.4 0 0 1 5.4 3H19v15H5.4A1.4 1.4 0 0 0 4 19.4z"/><path d="M4 19.4A1.6 1.6 0 0 0 5.6 21H19v-3"/>',
+  pet:'<circle cx="7" cy="8" r="2"/><circle cx="12" cy="6" r="2.1"/><circle cx="17" cy="8" r="2"/><path d="M12 10.5c-2.8 0-5.2 2.5-5.2 5 0 2 1.7 3.2 3.5 2.6 1.1-.4 2.3-.4 3.4 0 1.8.6 3.5-.6 3.5-2.6 0-2.5-2.4-5-5.2-5z"/>',
+  smoke:'<path d="M3 16.4h13.4v3.2H3z"/><path d="M18 16.4h3v3.2h-3z"/><path d="M14.4 12.8c1.8-.8 1.8-2.4 0-3.2-1.8-.8-1.8-2.4 0-3.2M18.6 13c1.8-.8 1.8-2.6 0-3.4"/>',
+  savings:'<path d="M12 3.2 4 7.4v9.2L12 20.8l8-4.2V7.4z"/><path d="M12 8.6v6.8M9.6 10.4h4.8M9.6 13.2h4.8"/>',
+  cloud:'<path d="M6.8 18.6A4.4 4.4 0 0 1 7 9.9a5.6 5.6 0 0 1 10.7 1.4 3.7 3.7 0 0 1-.7 7.3z"/>',
+  cog:'<circle cx="12" cy="12" r="3.2"/><path d="M19.2 14.4a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1v.2a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-2.8-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7h-.2a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1A1.6 1.6 0 0 0 10 3v-.2a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7h.2a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1.1z"/>',
+  list:'<path d="M8 6.4h12M8 12h12M8 17.6h12M4 6.4h.01M4 12h.01M4 17.6h.01"/>',
+  edit:'<path d="M11.6 4.4H5a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h12.6a2 2 0 0 0 2-2v-6.6"/><path d="M18.1 2.9a2.1 2.1 0 1 1 3 3L12 15l-4 1 1-4z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6.6V12l3.6 2.2"/>',
+  download:'<path d="M20 15.6v3.2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3.2M8 10.4l4 4 4-4M12 14.4V3.2"/>',
+  upload:'<path d="M20 15.6v3.2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3.2M16 7.2l-4-4-4 4M12 3.2v11.2"/>',
+  trash:'<path d="M3.6 6.4h16.8M8.4 6.4V4.8a1.6 1.6 0 0 1 1.6-1.6h4a1.6 1.6 0 0 1 1.6 1.6v1.6m2.4 0v11.2a1.6 1.6 0 0 1-1.6 1.6H7.6A1.6 1.6 0 0 1 6 17.6V6.4"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16 16"/>',
+  sliders:'<path d="M4 6.5h10M18 6.5h2M4 12h4M12 12h8M4 17.5h10M18 17.5h2"/><circle cx="16" cy="6.5" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="16" cy="17.5" r="2"/>',
+  cal:'<rect x="3.2" y="5" width="17.6" height="16" rx="2.4"/><path d="M3.2 10h17.6M8 3v4M16 3v4"/>',
+  pie:'<path d="M12 3.2a8.8 8.8 0 1 0 8.8 8.8H12z"/><path d="M14.4 3.6a8.8 8.8 0 0 1 6 6h-6z"/>',
+  purse:'<path d="M4 9.6h16v9.2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M7.6 9.6V6.4a4.4 4.4 0 0 1 8.8 0v3.2"/>',
+  dots:'<circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="M4.5 12.5 9.5 17.5 19.5 7"/>',
+  flag:'<path d="M5 21V4.2M5 4.2h11l-1.6 3.4L16 11H5"/>',
+  fire:'<path d="M12 21a5.4 5.4 0 0 0 5.4-5.4c0-4.4-5.4-6-4.3-10.6C9.7 6.6 6.6 9.8 6.6 15.6A5.4 5.4 0 0 0 12 21z"/>',
+  sync:'<path d="M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5M3.5 12a8.5 8.5 0 0 1 14.6-5.9l2.4 2.4"/><path d="M20.5 3.6v5h-5M3.5 20.4v-5h5"/>'
+};
+function svg(key,color,cls){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="${color||'currentColor'}" stroke-width="1.55"
+    stroke-linecap="round" stroke-linejoin="round" class="${cls||''}">${P[key]||P.tag}</svg>`;
+}
+
+/* カテゴリー名 → [アイコン, 色] */
+const CAT_STYLE_DEF = {
+  '自炊':['plate','#e0a92b'],'食費':['plate','#e0a92b'],'食料品':['plate','#e0a92b'],
+  '外食':['icecream','#efc73f'],'コンビニ':['bread','#e8c35a'],'カフェ':['coffee','#e0a92b'],
+  '日用品':['bottle','#5aab63'],'水道':['bottle','#4f9e58'],'ガス':['drops','#5aab63'],
+  '電気':['bulb','#5aab63'],'光熱費':['bulb','#5aab63'],
+  'SIM':['phone','#a8332b'],'通信費':['phone','#a8332b'],'スマホ':['phone','#a8332b'],
+  'Wi-Fi':['wifi','#5aab63'],'wifi':['wifi','#5aab63'],
+  '理美容':['glasses','#a8332b'],'美容':['glasses','#a8332b'],
+  '想定外':['star','#4a4a4a'],'その他':['star','#9a9a92'],
+  '車関係':['car','#5aab63'],'交通費':['train','#5aab63'],'ガソリン':['car','#5aab63'],
+  '旅行':['plane','#f0932b'],'趣味':['pants','#f0932b'],'衣類':['pants','#f0932b'],
+  'つきあい':['wine','#f0932b'],'付き合い':['wine','#f0932b'],'交際費':['wine','#f0932b'],
+  'デート':['couple','#f0932b'],'プレゼント':['party','#f0932b'],
+  '物欲':['cart','#f0932b'],'住居費':['house','#f0932b'],'家賃':['house','#f0932b'],
+  '医療':['medical','#a8332b'],'受診':['medical','#a8332b'],'薬':['medical','#a8332b'],
+  '保険':['book','#5aab63'],'ペット':['pet','#f0932b'],'書籍':['book','#5aab63'],
+  '固定費':['clock','#7a7a72'],
+  '給料':['wallet','#5aab63'],'賞与':['gift','#e2574c'],'ボーナス':['gift','#e2574c'],
+  '副業':['moneybag','#4a90d9'],'投資':['coins','#4a90d9'],'臨時収入':['handcoins','#e88ab0'],
+  'メルカリ':['dress','#efc73f'],'貯金':['piggy','#4a90d9'],'貯蓄':['piggy','#4a90d9'],
+  '出費':['purse','#9a9a92']
+};
+const ICON_KEYS = ['plate','icecream','bread','coffee','bottle','droplet','drops','bulb','phone','glasses',
+  'star','car','plane','pants','wine','cart','house','party','couple','gift','wallet','moneybag','coins',
+  'handcoins','dress','piggy','medical','train','wifi','tag','book','pet','smoke','savings','purse','flag'];
+const COLOR_KEYS = ['#f0932b','#e0a92b','#efc73f','#5aab63','#4f9e58','#4a90d9','#a8332b','#e2574c',
+  '#e88ab0','#9b6ac9','#7a7a72','#4a4a4a'];
+
+function catStyle(name){
+  const cs = (DATA.meta.catStyle||{})[name];
+  if(cs && cs.icon) return cs;
+  if(CAT_STYLE_DEF[name]) return {icon:CAT_STYLE_DEF[name][0],color:CAT_STYLE_DEF[name][1]};
+  for(const k in CAT_STYLE_DEF){ if(name && name.indexOf(k)>=0) return {icon:CAT_STYLE_DEF[k][0],color:CAT_STYLE_DEF[k][1]}; }
+  return {icon:'tag',color:'#9a9a92'};
+}
+function catIcon(name,cls){ const s=catStyle(name); return svg(s.icon,s.color,cls); }
+function catColor(name){ return catStyle(name).color; }
+
+/* =========================================================================
+   2. データ
+   ========================================================================= */
+const STORAGE_KEY = 'moneyflow-v2-data';   // 旧アプリと共通（データ引き継ぎ）
+const SEED = {
+  schemaVersion:3,
+  meta:{
+    initialBalance:0, initialSavings:0, savingsGoal:1000000,
+    monthlyBudgets:{}, budgetTotal:0, autoSave:0,
+    expenseCategories:['自炊','外食','コンビニ','カフェ','日用品','住居費','車関係','電気','ガス','水道','SIM','理美容','趣味','物欲','デート','プレゼント','つきあい','旅行','想定外'],
+    incomeCategories:['給料','賞与','副業','投資','臨時収入','メルカリ'],
+    quickItems:[
+      {name:'コンビニ',amount:500,cat:'コンビニ',type:'expense'},
+      {name:'カフェ',amount:600,cat:'カフェ',type:'expense'},
+      {name:'ガソリン',amount:3000,cat:'車関係',type:'expense'}
+    ],
+    catStyle:{}
+  },
+  fixedCostTemplates:[],
+  months:{}
+};
+
+let DATA=null, view='entry', entryType='expense';
+let entryDate=todayStr(), entryCatE='', entryCatI='', entryCalMonth=null, entryCalOpen=false;
+let viewMonth=monthKeyFromDate(todayStr());
+let calSelDate=null, reportMode='month', reportType='expense';
+let syncState='...', syncMsg='ローカル保存のみ';
+
+function todayStr(){ const d=new Date(); return ymd(d); }
+function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function monthKeyFromDate(s){ return s.slice(0,4)+s.slice(5,7); }
+function keyYM(k){ return {y:+k.slice(0,4), m:+k.slice(4)}; }
+function keyLabel(k){ const a=keyYM(k); return `${a.y}年${a.m}月`; }
+function shiftKey(k,n){ const a=keyYM(k); const d=new Date(a.y,a.m-1+n,1); return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0'); }
+function daysInMonth(k){ const a=keyYM(k); return new Date(a.y,a.m,0).getDate(); }
+const DOW=['日','月','火','水','木','金','土'];
+function dateLabel(s){ const d=new Date(s+'T00:00:00'); return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 (${DOW[d.getDay()]})`; }
+function shortDate(s){ const d=new Date(s+'T00:00:00'); return `${d.getMonth()+1}/${d.getDate()} (${DOW[d.getDay()]})`; }
+function fmt(n){ return Math.round(n||0).toLocaleString('ja-JP'); }
+function fmtY(n){ return fmt(n)+'円'; }
+function makeId(p){ return p+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function loadData(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      let p=JSON.parse(raw);
+      if(p&&p.schemaVersion===2) p=migrate2to3(p);
+      if(p&&p.schemaVersion===3) return normalize(p);
+    }
+  }catch(e){ console.warn(e); }
+  return normalize(JSON.parse(JSON.stringify(SEED)));
+}
+function migrate2to3(d){
+  d.schemaVersion=3;
+  if(d.meta&&d.meta.initialBalance===undefined&&d.meta.initialSavings!==undefined){
+    d.meta.initialBalance=d.meta.initialSavings||0; d.meta.initialSavings=0;
+  }
+  Object.values(d.months||{}).forEach(m=>{ if(!m.savings) m.savings=[]; });
+  return d;
+}
+function normalize(d){
+  d.meta=d.meta||{};
+  const m=d.meta;
+  if(!m.expenseCategories||!m.expenseCategories.length) m.expenseCategories=SEED.meta.expenseCategories.slice();
+  if(!m.incomeCategories||!m.incomeCategories.length) m.incomeCategories=SEED.meta.incomeCategories.slice();
+  if(!m.monthlyBudgets) m.monthlyBudgets={};
+  if(!m.quickItems) m.quickItems=[];
+  if(!m.catStyle) m.catStyle={};
+  if(m.budgetTotal==null) m.budgetTotal=0;
+  if(m.autoSave==null) m.autoSave=0;
+  if(m.savingsGoal==null) m.savingsGoal=1000000;
+  if(m.initialBalance==null) m.initialBalance=0;
+  if(m.initialSavings==null) m.initialSavings=0;
+  if(!d.fixedCostTemplates) d.fixedCostTemplates=[];
+  d.months=d.months||{};
+  Object.values(d.months).forEach(mm=>{
+    mm.income=mm.income||[]; mm.expense=mm.expense||[];
+    mm.fixedCosts=mm.fixedCosts||[]; mm.savings=mm.savings||[];
+  });
+  return d;
+}
+function ensureMonth(k){
+  if(!DATA.months[k]) DATA.months[k]={label:keyLabel(k),memo:'',income:[],expense:[],fixedCosts:[],savings:[]};
+  return DATA.months[k];
+}
+function saveData(){
+  try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(DATA)); }
+  catch(e){ toast('保存に失敗しました','err'); }
+  pushCloud();
+}
+
+/* 集計 */
+function totals(k){
+  const m=DATA.months[k];
+  if(!m) return {income:0,expense:0,fixed:0,variable:0,balance:0,savingsNet:0,savingsIn:0,savingsOut:0};
+  const income=m.income.reduce((s,x)=>s+(x.amount||0),0);
+  const variable=m.expense.reduce((s,x)=>s+(x.amount||0),0);
+  const fixed=m.fixedCosts.reduce((s,x)=>s+(x.amount||0),0);
+  let si=0,so=0;
+  m.savings.forEach(s=>{ if(s.type==='withdraw') so+=s.amount||0; else si+=s.amount||0; });
+  return {income,expense:variable+fixed,fixed,variable,balance:income-(variable+fixed),
+          savingsIn:si,savingsOut:so,savingsNet:si-so};
+}
+function catAgg(k,type){
+  const m=DATA.months[k]; const agg={};
+  if(!m) return agg;
+  const arr = type==='income' ? m.income : m.expense;
+  arr.forEach(e=>{ const c=e.cat||'その他'; agg[c]=(agg[c]||0)+(e.amount||0); });
+  if(type!=='income'){
+    const f=m.fixedCosts.reduce((s,x)=>s+(x.amount||0),0);
+    if(f>0) agg['固定費']=(agg['固定費']||0)+f;
+  }
+  return agg;
+}
+function savingsBalance(){
+  let t=DATA.meta.initialSavings||0;
+  Object.keys(DATA.months).forEach(k=>{ t+=totals(k).savingsNet; });
+  return t;
+}
+function totalBudget(k){
+  const m=DATA.meta;
+  if(m.budgetTotal>0) return m.budgetTotal;
+  const cats=m.monthlyBudgets||{};
+  const sum=Object.values(cats).reduce((s,v)=>s+(v||0),0);
+  if(sum>0) return sum;
+  const t=totals(k);
+  const auto=t.income - t.fixed - (m.autoSave||0);
+  return auto>0?auto:0;
+}
+function dayExpense(k,day){
+  const m=DATA.months[k]; if(!m) return 0;
+  const ds=`${k.slice(0,4)}-${k.slice(4)}-${String(day).padStart(2,'0')}`;
+  return m.expense.filter(e=>e.date===ds).reduce((s,e)=>s+(e.amount||0),0);
+}
+function noSpendDays(k){
+  const a=keyYM(k), today=new Date();
+  const isCur = (a.y===today.getFullYear() && a.m===today.getMonth()+1);
+  const last = isCur ? today.getDate() : daysInMonth(k);
+  let n=0;
+  for(let d=1; d<=last; d++) if(dayExpense(k,d)===0) n++;
+  return n;
+}
+function noSpendStreak(k){
+  const a=keyYM(k), today=new Date();
+  const isCur=(a.y===today.getFullYear()&&a.m===today.getMonth()+1);
+  let d=isCur?today.getDate():daysInMonth(k), n=0;
+  while(d>=1 && dayExpense(k,d)===0){ n++; d--; }
+  return n;
+}
+/* 貯金アシスト指標 */
+function assist(k){
+  const t=totals(k), a=keyYM(k), today=new Date();
+  const dim=daysInMonth(k);
+  const isCur=(a.y===today.getFullYear()&&a.m===today.getMonth()+1);
+  const past = isCur ? today.getDate() : dim;
+  const left = isCur ? (dim-today.getDate()+1) : 0;
+  const bt=totalBudget(k);
+  const remain=bt-t.variable;
+  const perDay = left>0 ? Math.floor(remain/left) : Math.round(t.variable/dim);
+  const pace = past>0 ? Math.round(t.variable/past*dim) : 0;
+  return {budget:bt,spent:t.variable,remain,perDay,pace,left,past,dim,isCur,
+          projected:pace+t.fixed, saveable:t.income-(pace+t.fixed)};
+}
+
+/* =========================================================================
+   3. 画面切替
+   ========================================================================= */
+const TABS=[
+  {id:'entry',    label:'入力',      icon:'edit'},
+  {id:'calendar', label:'カレンダー', icon:'cal'},
+  {id:'report',   label:'レポート',   icon:'pie'},
+  {id:'budget',   label:'予算',      icon:'purse'},
+  {id:'menu',     label:'メニュー',   icon:'dots'}
+];
+function renderTabs(){
+  document.getElementById('tabbar').innerHTML = TABS.map(t=>
+    `<button class="tab ${view===t.id?'on':''}" onclick="go('${t.id}')">${svg(t.icon)}<span>${t.label}</span></button>`
+  ).join('');
+}
+function go(v){
+  view=v;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById('s-'+v).classList.add('on');
+  document.getElementById('entry-foot').classList.toggle('on', v==='entry');
+  document.getElementById('screens').scrollTop=0;
+  renderTabs(); renderHeader(); renderView();
+}
+function renderView(){
+  if(view==='entry') renderEntry();
+  else if(view==='calendar') renderCalendar();
+  else if(view==='report') renderReport();
+  else if(view==='budget') renderBudget();
+  else renderMenu();
+}
+function renderAll(){ renderHeader(); renderView(); renderTabs(); }
+
+function renderHeader(){
+  const h=document.getElementById('topbar');
+  if(view==='entry'){
+    h.innerHTML=`
+      <button class="tb-chip" onclick="setEntryDate(todayStr())">今日</button>
+      <div class="seg ${entryType==='income'?'b':''}">
+        <div class="thumb"></div>
+        <button class="${entryType==='expense'?'on':''}" onclick="setEntryType('expense')">支出</button>
+        <button class="${entryType==='income'?'on':''}" onclick="setEntryType('income')">収入</button>
+      </div>
+      <button class="tb-icon" onclick="openSheetQuickManage()">${svg('edit')}</button>`;
+  }else if(view==='calendar'){
+    h.innerHTML=`<button class="tb-icon" onclick="go('entry')">${svg('plus')}</button>
+      <div class="tb-title">カレンダー</div>
+      <button class="tb-icon" onclick="openSearch()">${svg('search')}</button>`;
+  }else if(view==='report'){
+    h.innerHTML=`<button class="tb-icon" onclick="setViewMonth(monthKeyFromDate(todayStr()))">${svg('clock')}</button>
+      <div class="seg ${reportMode==='year'?'b':''}">
+        <div class="thumb"></div>
+        <button class="${reportMode==='month'?'on':''}" onclick="setReportMode('month')">月間</button>
+        <button class="${reportMode==='year'?'on':''}" onclick="setReportMode('year')">年間</button>
+      </div>
+      <button class="tb-icon" onclick="openSearch()">${svg('search')}</button>`;
+  }else if(view==='budget'){
+    h.innerHTML=`<button class="tb-icon" onclick="openSub('savings')">${svg('piggy')}</button>
+      <div class="tb-title">予算</div>
+      <button class="tb-icon" onclick="openSheetBudgetSetup()">${svg('sliders')}</button>`;
+  }else{
+    h.innerHTML=`<div class="tb-icon" style="visibility:hidden"></div>
+      <div class="tb-title">メニュー</div>
+      <button class="tb-icon" onclick="openSub('data')">${svg('cog')}</button>`;
+  }
+}
+
+/* =========================================================================
+   4. 入力画面
+   ========================================================================= */
+function setEntryType(t){
+  entryType=t; renderHeader(); renderEntry();
+}
+function setEntryDate(d){ entryDate=d; entryCalMonth=monthKeyFromDate(d); renderEntry(); }
+function shiftEntryDate(n){
+  const d=new Date(entryDate+'T00:00:00'); d.setDate(d.getDate()+n); setEntryDate(ymd(d));
+}
+function toggleEntryCal(){
+  entryCalOpen=!entryCalOpen;
+  if(entryCalOpen) entryCalMonth=monthKeyFromDate(entryDate);
+  renderEntry();
+}
+function shiftEntryCal(n){ entryCalMonth=shiftKey(entryCalMonth,n); renderEntry(); }
+function pickEntryDate(d){ entryDate=d; entryCalOpen=false; renderEntry(); }
+
+function amountVal(){
+  const v=document.getElementById('entry-amount').value.replace(/[^\d]/g,'');
+  return v?parseInt(v,10):0;
+}
+function setAmount(n){
+  document.getElementById('entry-amount').value = n>0 ? fmt(n) : '0';
+}
+function onAmountInput(){
+  const el=document.getElementById('entry-amount');
+  const v=el.value.replace(/[^\d]/g,'');
+  el.value = v ? fmt(parseInt(v,10)) : '';
+}
+function onAmountFocus(){
+  const el=document.getElementById('entry-amount');
+  if(el.value==='0') el.value='';
+}
+function addAmount(n){ setAmount(amountVal()+n); }
+function clearAmount(){ setAmount(0); }
+
+function currentCats(){
+  return entryType==='income' ? DATA.meta.incomeCategories : DATA.meta.expenseCategories;
+}
+function currentCat(){
+  const list=currentCats();
+  let c = entryType==='income'?entryCatI:entryCatE;
+  if(!c || list.indexOf(c)<0){ c=list[0]||''; if(entryType==='income') entryCatI=c; else entryCatE=c; }
+  return c;
+}
+function pickCat(c){
+  if(entryType==='income') entryCatI=c; else entryCatE=c;
+  renderEntry();
+}
+function renderEntry(){
+  document.getElementById('entry-date').textContent=dateLabel(entryDate);
+  document.getElementById('entry-amt-label').textContent = entryType==='income'?'収入':'支出';
+  const cta=document.getElementById('entry-cta');
+  cta.textContent = entryType==='income'?'収入を入力する':'支出を入力する';
+  cta.classList.toggle('income', entryType==='income');
+
+  /* mini calendar */
+  const cal=document.getElementById('entry-cal');
+  cal.hidden=!entryCalOpen;
+  if(entryCalOpen){
+    if(!entryCalMonth) entryCalMonth=monthKeyFromDate(entryDate);
+    cal.innerHTML=miniCal(entryCalMonth,entryDate);
+  }
+  /* quick */
+  const qs=(DATA.meta.quickItems||[]).filter(q=>(q.type||'expense')===entryType);
+  document.getElementById('entry-quick-wrap').style.display = qs.length?'block':'none';
+  document.getElementById('entry-quick').innerHTML = qs.map(q=>{
+    const i=DATA.meta.quickItems.indexOf(q);
+    return `<button class="quick-btn" onclick="quickApply(${i})">${catIcon(q.cat)}
+      <b>${esc(q.name)}</b><span>${fmt(q.amount)}</span></button>`;
+  }).join('');
+  /* categories */
+  const cur=currentCat();
+  document.getElementById('entry-cats').innerHTML =
+    currentCats().map(c=>`<button class="cat-cell ${c===cur?'sel':''}" onclick="pickCat('${esc(c)}')">
+      ${catIcon(c)}<span>${esc(c)}</span></button>`).join('')
+    + `<button class="cat-cell add" onclick="openSub('cats')">${svg('plus','#b5b5ad')}<span>編集・追加</span></button>`;
+  renderFootHint();
+}
+function miniCal(key,sel){
+  const a=keyYM(key), first=new Date(a.y,a.m-1,1);
+  let start=first.getDay()-1; if(start<0) start=6;   // 月曜始まり
+  const dim=daysInMonth(key), tod=todayStr();
+  let cells='';
+  for(let i=0;i<start;i++) cells+='<div></div>';
+  for(let d=1; d<=dim; d++){
+    const ds=`${a.y}-${String(a.m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const cls=[ds===sel?'sel':'', ds===tod?'today':''].join(' ');
+    cells+=`<button class="mc-day ${cls}" onclick="pickEntryDate('${ds}')">${d}</button>`;
+  }
+  return `<div class="mc-head">
+      <div class="mc-title">${keyLabel(key)}</div>
+      <div class="mc-nav"><button onclick="shiftEntryCal(-1)">‹</button><button onclick="shiftEntryCal(1)">›</button></div>
+    </div>
+    <div class="mc-grid">
+      ${['月','火','水','木','金','土','日'].map((d,i)=>`<div class="mc-dow ${i===5?'sat':''} ${i===6?'sun':''}">${d}</div>`).join('')}
+      ${cells}
+    </div>`;
+}
+function renderFootHint(){
+  const k=monthKeyFromDate(entryDate);
+  const m=DATA.months[k];
+  const dayTotal = m ? m.expense.filter(e=>e.date===entryDate).reduce((s,e)=>s+(e.amount||0),0) : 0;
+  const A=assist(k);
+  let right='';
+  if(A.budget>0 && A.isCur){
+    const cls=A.perDay<0?'bad':'good';
+    right=`<span>今日使える <b class="${cls}">${fmt(A.perDay)}円</b></span>`;
+  }else{
+    const t=totals(k);
+    right=`<span>今月支出 <b>${fmt(t.expense)}円</b></span>`;
+  }
+  document.getElementById('foot-hint').innerHTML =
+    `<span>${shortDate(entryDate)} の支出 <b>${fmt(dayTotal)}円</b></span>${right}`;
+}
+function submitEntry(){
+  const amount=amountVal();
+  if(amount<=0){ toast('金額を入力してください','err'); return; }
+  const cat=currentCat();
+  if(!cat){ toast('カテゴリーを追加してください','err'); return; }
+  const memo=document.getElementById('entry-memo').value.trim();
+  const k=monthKeyFromDate(entryDate); const m=ensureMonth(k);
+  const e={id:makeId(entryType),date:entryDate,amount,cat,detail:memo};
+  (entryType==='income'?m.income:m.expense).push(e);
+  saveData();
+  document.getElementById('entry-memo').value='';
+  setAmount(0);
+  renderEntry();
+  toast(`${entryType==='income'?'＋':''}${fmt(amount)}円 を記録（${cat}）`);
+  celebrateIfNoSpendStreak(k);
+}
+function celebrateIfNoSpendStreak(k){
+  const A=assist(k);
+  if(A.budget>0 && A.remain<0) setTimeout(()=>toast('予算オーバーです。ペースを見直そう','err'),1400);
+}
+function quickApply(i){
+  const q=DATA.meta.quickItems[i]; if(!q) return;
+  entryType=q.type||'expense';
+  if(entryType==='income') entryCatI=q.cat; else entryCatE=q.cat;
+  setAmount(q.amount);
+  document.getElementById('entry-memo').value=q.name||'';
+  renderHeader(); renderEntry();
+  toast('金額をセットしました。ボタンで確定');
+}
+
+/* =========================================================================
+   5. カレンダー画面
+   ========================================================================= */
+function setViewMonth(k){ viewMonth=k; calSelDate=null; renderView(); }
+function shiftViewMonth(n){ viewMonth=shiftKey(viewMonth,n); calSelDate=null; renderView(); }
+
+function monthBar(){
+  const a=keyYM(viewMonth);
+  return `<div class="month-bar">
+    <button class="mb-arrow" onclick="shiftViewMonth(-1)">‹</button>
+    <div class="mb-mid">${a.y}年${a.m}月 <small>(${a.m}月1日−${a.m}月${daysInMonth(viewMonth)}日)</small></div>
+    <button class="mb-arrow" onclick="shiftViewMonth(1)">›</button>
+  </div>`;
+}
+function renderCalendar(){
+  const k=viewMonth, a=keyYM(k), m=DATA.months[k];
+  const t=totals(k), dim=daysInMonth(k), tod=todayStr();
+  const first=new Date(a.y,a.m-1,1); let start=first.getDay()-1; if(start<0) start=6;
+  const prevKey=shiftKey(k,-1), prevDim=daysInMonth(prevKey);
+
+  let cells='';
+  for(let i=start;i>0;i--){
+    cells+=`<div class="cal-cell out"><div class="d">${prevDim-i+1}</div></div>`;
+  }
+  for(let d=1; d<=dim; d++){
+    const ds=`${a.y}-${String(a.m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const ex=m?m.expense.filter(e=>e.date===ds).reduce((s,e)=>s+(e.amount||0),0):0;
+    const inc=m?m.income.filter(e=>e.date===ds).reduce((s,e)=>s+(e.amount||0),0):0;
+    const dow=new Date(a.y,a.m-1,d).getDay();
+    const cls=[dow===6?'sat':'',dow===0?'sun':'',ds===tod?'today':'',ds===calSelDate?'sel':''].join(' ');
+    cells+=`<button class="cal-cell ${cls}" onclick="tapDay('${ds}')">
+      <div class="d">${d}</div>
+      ${inc?`<div class="amt in">${fmt(inc)}</div>`:''}
+      ${ex?`<div class="amt">${fmt(ex)}</div>`:''}
+    </button>`;
+  }
+  const rest=(7-((start+dim)%7))%7;
+  for(let i=1;i<=rest;i++) cells+=`<div class="cal-cell out"><div class="d">${i}</div></div>`;
+
+  const dowRow=['月','火','水','木','金','土','日']
+    .map((d,i)=>`<div class="cal-dow ${i===5?'sat':''} ${i===6?'sun':''}">${d}</div>`).join('');
+
+  document.getElementById('s-calendar').innerHTML =
+    monthBar()+
+    `<div class="cal-grid">${dowRow}${cells}</div>
+     <div class="sum-grid">
+       <div class="sum-box"><span class="lbl">収入</span><span class="val inc num">${fmt(t.income)}</span></div>
+       <div class="sum-box"><span class="lbl">支出</span><span class="val exp num">${fmt(t.expense)}</span></div>
+       <div class="sum-box wide"><span class="lbl">合計</span>
+         <span class="val num ${t.balance>=0?'pos':'neg'}">${t.balance>=0?'+':'−'}${fmt(Math.abs(t.balance))}</span></div>
+     </div>`+
+    dayListHTML(k);
+  if(calSelDate){
+    const el=document.getElementById('day-'+calSelDate);
+    if(el) el.scrollIntoView({block:'center',behavior:'smooth'});
+  }
+}
+function tapDay(ds){
+  if(calSelDate===ds){ entryDate=ds; entryCalMonth=monthKeyFromDate(ds); go('entry'); return; }
+  calSelDate=ds; renderCalendar();
+}
+function dayListHTML(k){
+  const m=DATA.months[k];
+  if(!m) return '<div class="empty">記録がありません</div>';
+  const rows=[];
+  m.expense.forEach(e=>rows.push({...e,kind:'expense'}));
+  m.income.forEach(e=>rows.push({...e,kind:'income'}));
+  m.savings.forEach(e=>rows.push({...e,kind:'savings',cat:(e.type==='withdraw'?'貯金引出':'貯金')}));
+  if(!rows.length && !m.fixedCosts.length) return '<div class="empty">この月の記録はまだありません</div>';
+  rows.sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0);
+  const byDate={};
+  rows.forEach(r=>{ (byDate[r.date]=byDate[r.date]||[]).push(r); });
+  let html='';
+  const fx=m.fixedCosts.reduce((s,x)=>s+(x.amount||0),0);
+  if(fx>0){
+    html+=`<div class="day-head"><span>固定費（この月）</span><span>−${fmt(fx)}円</span></div>
+      <button class="list-row" onclick="openSub('fixed')">${svg('clock','#7a7a72','ic')}
+      <div class="lr-main"><div class="lr-name">固定費 ${m.fixedCosts.length}件</div>
+      <div class="lr-sub">タップして内訳・支払チェック</div></div>
+      <div class="lr-val" style="color:var(--red)">${fmt(fx)}円</div><span class="chev">›</span></button>`;
+  }
+  Object.keys(byDate).sort().reverse().forEach(d=>{
+    const list=byDate[d];
+    const dayNet=list.reduce((s,r)=>s+(r.kind==='income'?(r.amount||0):-(r.amount||0)),0);
+    html+=`<div class="day-head ${d===calSelDate?'hl':''}" id="day-${d}">
+        <span>${dateLabel(d)}</span>
+        <span>${dayNet>=0?'+':'−'}${fmt(Math.abs(dayNet))}円
+          <button class="dh-add" onclick="event.stopPropagation();entryFromDate('${d}')">＋</button></span>
+      </div>`;
+    list.forEach(r=>{
+      const col = r.kind==='income'?'var(--blue)':(r.kind==='savings'?'var(--mint-d)':'var(--red)');
+      html+=`<button class="list-row" onclick="openEdit('${r.kind}','${k}','${r.id}')">
+        ${catIcon(r.cat,'ic')}
+        <div class="lr-main"><div class="lr-name">${esc(r.cat)}${r.detail?` <span style="color:var(--ink2);font-size:12px">${esc(r.detail)}</span>`:''}</div></div>
+        <div class="lr-val num" style="color:${col}">${r.kind==='income'?'+':''}${fmt(r.amount)}円</div>
+        <span class="chev">›</span></button>`;
+    });
+  });
+  return html;
+}
+function entryFromDate(d){ entryDate=d; entryCalMonth=monthKeyFromDate(d); go('entry'); }
+
+/* =========================================================================
+   6. レポート画面
+   ========================================================================= */
+function setReportMode(m){ reportMode=m; renderHeader(); renderReport(); }
+function setReportType(t){ reportType=t; renderReport(); }
+
+function donutHTML(items,total){
+  const R=58,C=2*Math.PI*R; let off=0;
+  const arcs=items.map(it=>{
+    const len= total? it.amount/total*C : 0;
+    const s=`<circle cx="80" cy="80" r="${R}" fill="none" stroke="${it.color}" stroke-width="30"
+      stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"
+      transform="rotate(-90 80 80)"/>`;
+    off+=len; return s;
+  }).join('');
+  return `<div class="donut-wrap"><svg viewBox="0 0 160 160" class="donut">
+      ${total?arcs:`<circle cx="80" cy="80" r="${R}" fill="none" stroke="#eee" stroke-width="30"/>`}
+    </svg>
+    <div class="donut-center"><div class="dc-lbl">${reportType==='income'?'収入':'支出'}合計</div>
+      <div class="dc-val num">${fmt(total)}</div></div></div>`;
+}
+function renderReport(){
+  const el=document.getElementById('s-report');
+  if(reportMode==='year'){ el.innerHTML=yearReport(); return; }
+  const k=viewMonth, t=totals(k);
+  const agg=catAgg(k,reportType);
+  const items=Object.entries(agg).map(([name,amount])=>({name,amount,color:catColor(name)}))
+    .sort((a,b)=>b.amount-a.amount);
+  const total=items.reduce((s,i)=>s+i.amount,0);
+  const prev=totals(shiftKey(k,-1));
+  const diff = reportType==='income' ? t.income-prev.income : t.expense-prev.expense;
+
+  el.innerHTML = monthBar()+
+   `<div class="sum-grid">
+      <div class="sum-box"><span class="lbl">支出</span><span class="val exp num">-${fmt(t.expense)}</span></div>
+      <div class="sum-box"><span class="lbl">収入</span><span class="val inc num">+${fmt(t.income)}</span></div>
+      <div class="sum-box wide"><span class="lbl">収支</span>
+        <span class="val num ${t.balance>=0?'pos':'neg'}">${t.balance>=0?'+':'-'}${fmt(Math.abs(t.balance))}円</span></div>
+    </div>
+    <div class="mini-seg">
+      <button class="${reportType==='expense'?'on':''}" onclick="setReportType('expense')">支出</button>
+      <button class="${reportType==='income'?'on':''}" onclick="setReportType('income')">収入</button>
+    </div>
+    ${donutHTML(items,total)}
+    <div class="note" style="text-align:center;padding-top:0">
+      先月比 <b style="color:${diff>0?'var(--red)':'var(--green)'}">${diff>=0?'+':'−'}${fmt(Math.abs(diff))}円</b>
+    </div>
+    ${items.length? items.map(i=>`
+      <button class="list-row" onclick="openCatDetail('${esc(i.name)}')">
+        ${catIcon(i.name,'ic')}
+        <div class="lr-main"><div class="lr-name">${esc(i.name)}</div></div>
+        <div class="lr-val num">${fmt(i.amount)}円</div>
+        <div class="lr-pct">${total?(i.amount/total*100).toFixed(1):0}%</div>
+        <span class="chev">›</span></button>`).join('')
+      : '<div class="empty">データがありません</div>'}
+    <div class="divider"></div>
+    <div class="note">貯金残高 <b>${fmt(savingsBalance())}円</b> ／ 今月の貯金 <b>${fmt(totals(k).savingsNet)}円</b>
+      <br>※ 固定費はまとめて「固定費」として集計しています。</div>`;
+}
+function yearReport(){
+  const y=keyYM(viewMonth).y;
+  const rows=[];
+  let ti=0,te=0,maxv=0;
+  for(let m=1;m<=12;m++){
+    const k=`${y}${String(m).padStart(2,'0')}`;
+    const t=totals(k);
+    ti+=t.income; te+=t.expense; maxv=Math.max(maxv,t.income,t.expense);
+    rows.push({m,k,t});
+  }
+  const agg={};
+  rows.forEach(r=>{ const a=catAgg(r.k,'expense'); for(const c in a) agg[c]=(agg[c]||0)+a[c]; });
+  const items=Object.entries(agg).map(([name,amount])=>({name,amount,color:catColor(name)}))
+    .sort((a,b)=>b.amount-a.amount);
+  const activeMonths=rows.filter(r=>r.t.expense>0).length||1;
+  return `<div class="month-bar">
+      <button class="mb-arrow" onclick="shiftYear(-1)">‹</button>
+      <div class="mb-mid">${y}年</div>
+      <button class="mb-arrow" onclick="shiftYear(1)">›</button>
+    </div>
+    <div class="sum-grid">
+      <div class="sum-box"><span class="lbl">年間支出</span><span class="val exp num">-${fmt(te)}</span></div>
+      <div class="sum-box"><span class="lbl">年間収入</span><span class="val inc num">+${fmt(ti)}</span></div>
+      <div class="sum-box wide"><span class="lbl">年間収支</span>
+        <span class="val num ${ti-te>=0?'pos':'neg'}">${ti-te>=0?'+':'-'}${fmt(Math.abs(ti-te))}円</span></div>
+      <div class="sum-box wide"><span class="lbl">月平均支出</span>
+        <span class="val num">${fmt(te/activeMonths)}円</span></div>
+    </div>
+    <div class="sec-title">月別支出</div>
+    ${rows.map(r=>`<div class="ybar-row">
+       <div class="ybar-lbl">${r.m}月</div>
+       <div class="ybar-track">
+         <div class="ybar-fill" style="width:${maxv?r.t.expense/maxv*100:0}%"></div>
+       </div>
+       <div class="ybar-val num">${fmt(r.t.expense)}</div>
+     </div>`).join('')}
+    <div class="sec-title">カテゴリー別（年間）</div>
+    ${items.length?items.map(i=>`<button class="list-row" onclick="openCatDetailYear('${esc(i.name)}',${y})">
+        ${catIcon(i.name,'ic')}
+        <div class="lr-main"><div class="lr-name">${esc(i.name)}</div>
+          <div class="lr-sub">月平均 ${fmt(i.amount/activeMonths)}円</div></div>
+        <div class="lr-val num">${fmt(i.amount)}円</div>
+        <div class="lr-pct">${te?(i.amount/te*100).toFixed(1):0}%</div></button>`).join('')
+      :'<div class="empty">データがありません</div>'}`;
+}
+function shiftYear(n){ viewMonth=shiftKey(viewMonth,n*12); renderReport(); }
+
+function openCatDetail(cat){
+  const k=viewMonth, m=DATA.months[k]; if(!m) return;
+  let list=[];
+  if(cat==='固定費'){
+    list=m.fixedCosts.map(f=>({date:'',cat:f.name,amount:f.amount,detail:'',fixed:true}));
+  }else{
+    const arr = reportType==='income'?m.income:m.expense;
+    list=arr.filter(e=>(e.cat||'その他')===cat).sort((a,b)=>a.date<b.date?1:-1);
+  }
+  const total=list.reduce((s,e)=>s+(e.amount||0),0);
+  sheet(`${cat}（${keyLabel(k)}）`, `
+    <div class="sheet-pad" style="padding-bottom:4px">
+      <div class="sum-box"><span class="lbl">合計 ${list.length}件</span><span class="val num">${fmt(total)}円</span></div>
+    </div>
+    ${list.map(e=>`<div class="list-row">
+      ${catIcon(cat,'ic')}
+      <div class="lr-main"><div class="lr-name">${esc(e.detail||e.cat)}</div>
+      <div class="lr-sub">${e.date?shortDate(e.date):'固定費'}</div></div>
+      <div class="lr-val num">${fmt(e.amount)}円</div></div>`).join('') || '<div class="empty">なし</div>'}`);
+}
+function openCatDetailYear(cat,y){
+  const rows=[];
+  for(let m=1;m<=12;m++){
+    const k=`${y}${String(m).padStart(2,'0')}`;
+    const a=catAgg(k,'expense');
+    rows.push({m,v:a[cat]||0});
+  }
+  const total=rows.reduce((s,r)=>s+r.v,0), max=Math.max(...rows.map(r=>r.v),1);
+  sheet(`${cat}（${y}年）`,`
+    <div class="sheet-pad" style="padding-bottom:4px">
+      <div class="sum-box"><span class="lbl">年間合計</span><span class="val num">${fmt(total)}円</span></div>
+    </div>
+    ${rows.map(r=>`<div class="ybar-row"><div class="ybar-lbl">${r.m}月</div>
+      <div class="ybar-track"><div class="ybar-fill" style="width:${r.v/max*100}%;background:${catColor(cat)}"></div></div>
+      <div class="ybar-val num">${fmt(r.v)}</div></div>`).join('')}`);
+}
+
+/* =========================================================================
+   7. 予算画面
+   ========================================================================= */
+function renderBudget(){
+  const k=viewMonth, A=assist(k), t=totals(k);
+  const agg=catAgg(k,'expense');
+  const budgets=DATA.meta.monthlyBudgets||{};
+  const cats=DATA.meta.expenseCategories.slice();
+  Object.keys(agg).forEach(c=>{ if(c!=='固定費'&&cats.indexOf(c)<0) cats.push(c); });
+
+  const goal=DATA.meta.savingsGoal||0, bal=savingsBalance();
+  const gp=goal>0?Math.min(100,bal/goal*100):0;
+
+  const totalPct = A.budget>0 ? Math.min(100, A.spent/A.budget*100) : 100;
+  const barCls = A.budget<=0?'over':(totalPct>=100?'over':(totalPct>=80?'warn':''));
+
+  document.getElementById('s-budget').innerHTML = monthBar()+
+   `<div class="assist" onclick="openSub('savings')">
+      <div class="assist-top">
+        <div>
+          <div class="assist-lbl">${A.isCur?'今日から1日に使える金額':'1日あたりの支出'}</div>
+          <div class="assist-val num">${(A.isCur?A.budget>0:true)?fmt(A.perDay):'—'}<small>円</small></div>
+        </div>
+        <div style="text-align:right">
+          <div class="assist-lbl">残り予算</div>
+          <div class="assist-val num" style="font-size:20px;color:${A.remain<0?'#c9483c':'#3f7f65'}">${A.budget>0?fmt(A.remain):'未設定'}</div>
+        </div>
+      </div>
+      <div class="assist-sub">${A.budget>0
+        ? `このペースだと月末 <b>${fmt(A.pace)}円</b>（変動費）・${A.saveable>=0?`貯金できる見込み <b>${fmt(A.saveable)}円</b>`:`<b style="color:#c9483c">${fmt(-A.saveable)}円の赤字ペース</b>`}`
+        : '右上の設定から予算を決めると、使える金額が毎日わかります'}</div>
+      <div class="assist-stats">
+        <div class="astat"><div class="n num">${A.left}</div><div class="t">残り日数</div></div>
+        <div class="astat"><div class="n num">${noSpendDays(k)}</div><div class="t">無支出デー</div></div>
+        <div class="astat"><div class="n num">${noSpendStreak(k)}</div><div class="t">連続</div></div>
+        <div class="astat"><div class="n num">${fmt(t.savingsNet)}</div><div class="t">今月の貯金</div></div>
+      </div>
+      ${goal>0?`<div class="assist-goal">
+        <div class="assist-goal-txt"><span>貯金目標 ${fmt(goal)}円</span><span>${fmt(bal)}円 (${gp.toFixed(0)}%)</span></div>
+        <div class="bar"><i style="width:${gp}%"></i></div></div>`:''}
+    </div>
+
+    ${((DATA.fixedCostTemplates||[]).length && !(DATA.months[k]&&DATA.months[k].fixedCosts.length))
+      ? `<button class="menu-item" style="background:#fff8e8" onclick="openSub('fixed')">${svg('clock','#e0a92b')}
+          <span class="mi-t">今月の固定費がまだ未登録です</span>
+          <span class="mi-s">1タップで登録</span><span class="chev">›</span></button>` : ''}
+
+    <button class="bud-row" onclick="openSheetBudgetSetup()">
+      <div class="bud-top"><div class="bud-name">予算合計</div>
+        <div class="bud-remain">残り<b class="num" style="color:${A.remain<0?'var(--red)':'var(--ink)'}">${A.budget>0?fmt(A.remain):'—'}円</b></div></div>
+      <div class="bar"><i class="${barCls}" style="width:${totalPct}%"></i></div>
+      <div class="bud-foot"><span>予算 ${A.budget>0?fmt(A.budget)+'円':'未設定'}</span>
+        <span>変動費 ${fmt(A.spent)}円 ／ 固定費 ${fmt(t.fixed)}円</span></div>
+    </button>
+
+    ${cats.map(c=>{
+      const b=budgets[c]||0, s=agg[c]||0;
+      const pct=b>0?Math.min(100,s/b*100):(s>0?100:0);
+      const cls=b<=0?'':(pct>=100?'over':(pct>=80?'warn':''));
+      return `<button class="bud-row" onclick="openSheetCatBudget('${esc(c)}')">
+        <div class="bud-top">${catIcon(c)}<div class="bud-name">${esc(c)}</div>
+          <div class="bud-remain">${b>0?`残り<b class="num" style="color:${b-s<0?'var(--red)':'var(--ink)'}">${fmt(b-s)}円</b>`:'<span style="color:var(--ink3)">未設定</span>'}</div>
+        </div>
+        <div class="bar"><i class="${cls}" style="width:${pct}%;${b<=0?'background:#dcdcd4':''}"></i></div>
+        <div class="bud-foot"><span>予算 ${b>0?fmt(b)+'円':'未設定'}</span><span>支出 ${fmt(s)}円</span></div>
+      </button>`;
+    }).join('')}
+    ${agg['固定費']?`<button class="bud-row" onclick="openSub('fixed')">
+        <div class="bud-top">${svg('clock','#7a7a72')}<div class="bud-name">固定費</div>
+        <div class="bud-remain"><b class="num">${fmt(agg['固定費'])}円</b></div></div>
+        <div class="bar"><i style="width:100%;background:#c9c9c1"></i></div>
+        <div class="bud-foot"><span>毎月ほぼ固定の支出</span><span>タップで内訳</span></div>
+      </button>`:''}
+    <div class="note">予算は全ての月に共通で使われます。月ごとに変えたいときは月初に設定し直してください。</div>`;
+}
+
+/* =========================================================================
+   8. メニュー画面
+   ========================================================================= */
+function renderMenu(){
+  const bal=savingsBalance(), goal=DATA.meta.savingsGoal||0;
+  const t=totals(viewMonth);
+  document.getElementById('s-menu').innerHTML=`
+    <div class="assist" style="margin-top:14px" onclick="openSub('savings')">
+      <div class="assist-top">
+        <div><div class="assist-lbl">貯金残高</div><div class="assist-val num">${fmt(bal)}<small>円</small></div></div>
+        <div style="text-align:right"><div class="assist-lbl">目標</div>
+          <div class="assist-val num" style="font-size:18px">${goal>0?fmt(goal)+'円':'未設定'}</div></div>
+      </div>
+      ${goal>0?`<div class="assist-goal"><div class="bar"><i style="width:${Math.min(100,bal/goal*100)}%"></i></div></div>`:''}
+    </div>
+    <div class="menu-group"><h3>お金を貯める</h3>
+      <button class="menu-item" onclick="openSub('savings')">${svg('piggy')}<span class="mi-t">貯金プラン・記録</span><span class="chev">›</span></button>
+      <button class="menu-item" onclick="openSheetBudgetSetup()">${svg('sliders')}<span class="mi-t">予算・先取り貯金の設定</span><span class="chev">›</span></button>
+      <button class="menu-item" onclick="openSub('fixed')">${svg('clock')}<span class="mi-t">固定費</span>
+        <span class="mi-s">${fmt(t.fixed)}円</span><span class="chev">›</span></button>
+    </div>
+    <div class="menu-group"><h3>入力を楽にする</h3>
+      <button class="menu-item" onclick="openSub('cats')">${svg('tag')}<span class="mi-t">カテゴリー編集</span><span class="chev">›</span></button>
+      <button class="menu-item" onclick="openSheetQuickManage()">${svg('star')}<span class="mi-t">よく使う入力</span>
+        <span class="mi-s">${(DATA.meta.quickItems||[]).length}件</span><span class="chev">›</span></button>
+      <button class="menu-item" onclick="openSearch()">${svg('search')}<span class="mi-t">検索</span><span class="chev">›</span></button>
+    </div>
+    <div class="menu-group"><h3>データ</h3>
+      ${fbUser&&fbUser.email
+        ? `<button class="menu-item" onclick="openSub('data')">${svg('sync')}<span class="mi-t">ログイン中</span>
+             <span class="mi-s">${esc(fbUser.email)}</span><span class="chev">›</span></button>`
+        : `<button class="menu-item" onclick="showLogin()">${svg('sync')}<span class="mi-t">ログインしてスマホと同期</span>
+             <span class="mi-s">未ログイン</span><span class="chev">›</span></button>`}
+      <button class="menu-item" onclick="openSub('data')">${svg('cloud')}<span class="mi-t">同期・バックアップ</span>
+        <span class="mi-s"><span class="sync-pill ${syncState==='ok'?'ok':(syncState==='ng'?'ng':'')}"><span class="dot"></span>${esc(syncMsg)}</span></span></button>
+      <button class="menu-item" onclick="openSub('init')">${svg('cog')}<span class="mi-t">初期残高・目標</span><span class="chev">›</span></button>
+    </div>
+    <div class="note">スマホで入力した内容は自動でクラウドに同期され、PCで開くとそのまま反映されます（同じURL・同じFirebase）。<br>
+    ホーム画面に追加すると、アプリのように起動できます。</div>`;
+}
+
+/* =========================================================================
+   9. サブページ
+   ========================================================================= */
+const SUBS={savings:'貯金プラン',fixed:'固定費',cats:'カテゴリー編集',data:'同期・バックアップ',init:'初期設定'};
+function openSub(name){
+  document.getElementById('sub-title').textContent=SUBS[name]||'';
+  document.getElementById('sub-body').innerHTML=subHTML(name);
+  document.getElementById('sub-body').dataset.sub=name;
+  document.getElementById('subpage').classList.add('on');
+}
+function closeSub(){ document.getElementById('subpage').classList.remove('on'); renderView(); }
+function refreshSub(){
+  const n=document.getElementById('sub-body').dataset.sub;
+  if(n) document.getElementById('sub-body').innerHTML=subHTML(n);
+}
+function subHTML(name){
+  if(name==='savings') return subSavings();
+  if(name==='fixed') return subFixed();
+  if(name==='cats') return subCats();
+  if(name==='data') return subData();
+  if(name==='init') return subInit();
+  return '';
+}
+
+/* --- 貯金プラン --- */
+function subSavings(){
+  const bal=savingsBalance(), goal=DATA.meta.savingsGoal||0;
+  const pct=goal>0?Math.min(100,bal/goal*100):0;
+  const keys=Object.keys(DATA.months).sort();
+  const last3=keys.slice(-3).map(k=>totals(k).savingsNet);
+  const avg=last3.length?last3.reduce((a,b)=>a+b,0)/last3.length:0;
+  const need=goal-bal;
+  const eta = (avg>0&&need>0) ? Math.ceil(need/avg) : null;
+  const A=assist(viewMonth);
+  const recs=[];
+  keys.slice().reverse().forEach(k=>{
+    (DATA.months[k].savings||[]).slice().sort((a,b)=>a.date<b.date?1:-1)
+      .forEach(s=>recs.push({...s,k}));
+  });
+  const maxv=Math.max(1,...keys.map(k=>Math.abs(totals(k).savingsNet)));
+  return `
+  <div class="assist" style="margin:14px">
+    <div class="assist-top">
+      <div><div class="assist-lbl">貯金残高</div><div class="assist-val num">${fmt(bal)}<small>円</small></div></div>
+      <div style="text-align:right"><div class="assist-lbl">目標まで</div>
+        <div class="assist-val num" style="font-size:20px">${need>0?fmt(need):'達成！'}</div></div>
+    </div>
+    ${goal>0?`<div class="assist-goal">
+      <div class="assist-goal-txt"><span>目標 ${fmt(goal)}円</span><span>${pct.toFixed(1)}%</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>`:''}
+    <div class="assist-sub" style="margin-top:10px">
+      直近3ヶ月の平均積立 <b>${fmt(avg)}円/月</b>${eta?` ・ このペースなら<b>あと約${eta}ヶ月</b>で達成`:''}
+    </div>
+  </div>
+
+  <div class="sheet-pad">
+    <div class="btn-row">
+      <button class="btn" onclick="openSheetSaving('deposit')">貯金する</button>
+      <button class="btn sub" onclick="openSheetSaving('withdraw')">引き出す</button>
+    </div>
+    ${A.budget>0&&A.remain>0?`<button class="btn line" style="margin-top:8px" onclick="saveLeftover(${A.remain})">
+      今月の予算余り ${fmt(A.remain)}円 を貯金に回す</button>`:''}
+  </div>
+
+  <div class="sec-title">先取り貯金</div>
+  <div class="sheet-pad">
+    <div class="field amt"><label>毎月の先取り貯金額（予算計算から差し引かれます）</label>
+      <input id="sv-auto" inputmode="numeric" value="${fmt(DATA.meta.autoSave||0)}"></div>
+    <div class="field amt"><label>貯金目標額</label>
+      <input id="sv-goal" inputmode="numeric" value="${fmt(DATA.meta.savingsGoal||0)}"></div>
+    <button class="btn" onclick="saveSavingsSettings()">保存</button>
+    <div class="note" style="padding:10px 0 0">先取り貯金を設定すると「収入 − 固定費 − 先取り貯金」が自動的に today の使える金額の元になります。給料日に「貯金する」で同額を記録するのがおすすめです。</div>
+  </div>
+
+  <div class="sec-title">月別の積立</div>
+  ${keys.slice(-12).map(k=>{
+    const v=totals(k).savingsNet;
+    return `<div class="ybar-row"><div class="ybar-lbl">${keyYM(k).m}月</div>
+      <div class="ybar-track"><div class="ybar-fill" style="width:${Math.abs(v)/maxv*100}%;background:${v>=0?'#7fc6a9':'#e2574c'}"></div></div>
+      <div class="ybar-val num">${fmt(v)}</div></div>`;
+  }).join('')||'<div class="empty">記録なし</div>'}
+
+  <div class="sec-title">貯金の記録</div>
+  ${recs.length?recs.map(s=>`<div class="list-row">
+      ${svg('piggy',s.type==='withdraw'?'#e2574c':'#4a90d9','ic')}
+      <div class="lr-main"><div class="lr-name">${s.type==='withdraw'?'引き出し':'貯金'}${s.detail?` ${esc(s.detail)}`:''}</div>
+        <div class="lr-sub">${esc(s.date)}</div></div>
+      <div class="lr-val num" style="color:${s.type==='withdraw'?'var(--red)':'var(--blue)'}">${s.type==='withdraw'?'−':'+'}${fmt(s.amount)}円</div>
+      <button class="chev" onclick="delSaving('${s.k}','${s.id}')">✕</button>
+    </div>`).join(''):'<div class="empty">まだ記録がありません</div>'}`;
+}
+function saveSavingsSettings(){
+  DATA.meta.autoSave=numOf('sv-auto');
+  DATA.meta.savingsGoal=numOf('sv-goal');
+  saveData(); refreshSub(); toast('保存しました');
+}
+function numOf(id){
+  const el=document.getElementById(id); if(!el) return 0;
+  const v=el.value.replace(/[^\d-]/g,''); return v?parseInt(v,10):0;
+}
+function openSheetSaving(kind){
+  sheet(kind==='deposit'?'貯金する':'引き出す',`
+    <div class="sheet-pad">
+      <div class="field amt"><label>金額</label><input id="sv-amt" inputmode="numeric" value=""></div>
+      <div class="field"><label>日付</label><input id="sv-date" type="date" value="${todayStr()}"></div>
+      <div class="field"><label>メモ</label><input id="sv-memo" placeholder="ボーナスから など"></div>
+      <button class="btn" onclick="addSaving('${kind}')">記録する</button>
+    </div>`);
+}
+function addSaving(kind){
+  const amt=numOf('sv-amt');
+  if(amt<=0){ toast('金額を入力してください','err'); return; }
+  const date=document.getElementById('sv-date').value||todayStr();
+  const memo=document.getElementById('sv-memo').value.trim();
+  const m=ensureMonth(monthKeyFromDate(date));
+  m.savings.push({id:makeId('sav'),date,amount:amt,type:kind,detail:memo});
+  saveData(); closeSheet(); refreshSub(); renderView();
+  toast(kind==='deposit'?`${fmt(amt)}円 貯金しました`:`${fmt(amt)}円 引き出しました`);
+}
+function saveLeftover(amount){
+  if(!confirm(`${fmt(amount)}円を貯金として記録しますか？`)) return;
+  const date=todayStr();
+  const m=ensureMonth(monthKeyFromDate(date));
+  m.savings.push({id:makeId('sav'),date,amount,type:'deposit',detail:'予算の余り'});
+  saveData(); refreshSub(); renderView(); toast('貯金に回しました！');
+}
+function delSaving(k,id){
+  if(!confirm('この記録を削除しますか？')) return;
+  const m=DATA.months[k]; if(!m) return;
+  const i=m.savings.findIndex(s=>s.id===id);
+  if(i>=0){ m.savings.splice(i,1); saveData(); refreshSub(); renderView(); toast('削除しました'); }
+}
+
+/* --- 固定費 --- */
+function subFixed(){
+  const k=viewMonth, m=ensureMonth(k);
+  const total=m.fixedCosts.reduce((s,f)=>s+(f.amount||0),0);
+  const paid=m.fixedCosts.filter(f=>f.paid).reduce((s,f)=>s+(f.amount||0),0);
+  return `
+  <div class="month-bar">
+    <button class="mb-arrow" onclick="fixedShift(-1)">‹</button>
+    <div class="mb-mid">${keyLabel(k)}</div>
+    <button class="mb-arrow" onclick="fixedShift(1)">›</button>
+  </div>
+  <div class="sum-grid">
+    <div class="sum-box"><span class="lbl">合計</span><span class="val exp num">${fmt(total)}</span></div>
+    <div class="sum-box"><span class="lbl">支払済</span><span class="val num">${fmt(paid)}</span></div>
+  </div>
+  <div class="sheet-pad">
+    <div class="btn-row">
+      <button class="btn sub" onclick="copyFixedTemplates()">定型リストから一括登録</button>
+      <button class="btn" onclick="openSheetFixed()">＋ 追加</button>
+    </div>
+  </div>
+  ${m.fixedCosts.length?m.fixedCosts.map(f=>`
+    <div class="list-row">
+      <button style="flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1.5px solid ${f.paid?'var(--mint-d)':'var(--line)'};
+        background:${f.paid?'var(--mint-d)':'#fff'};display:flex;align-items:center;justify-content:center"
+        onclick="toggleFixedPaid('${f.id}')">${f.paid?svg('check','#fff'):''}</button>
+      <div class="lr-main"><div class="lr-name" style="${f.paid?'color:var(--ink3);text-decoration:line-through':''}">${esc(f.name)}</div></div>
+      <div class="lr-val num">${fmt(f.amount)}円</div>
+      <button class="chev" onclick="openSheetFixed('${f.id}')">›</button>
+    </div>`).join(''):'<div class="empty">この月の固定費は未登録です</div>'}
+  <div class="sec-title">定型リスト（毎月コピー用）</div>
+  ${(DATA.fixedCostTemplates||[]).map((t,i)=>`<div class="list-row">
+      ${svg('clock','#9a9a92','ic')}
+      <div class="lr-main"><div class="lr-name">${esc(t.name)}</div></div>
+      <div class="lr-val num">${fmt(t.amount)}円</div>
+      <button class="chev" onclick="delFixedTemplate(${i})">✕</button></div>`).join('')||'<div class="empty">定型リストなし</div>'}
+  <div class="sheet-pad"><button class="btn sub" onclick="openSheetFixedTemplate()">＋ 定型を追加</button></div>
+  <div class="note">チェックを付けると支払済みになります。毎月同じ固定費は「定型リストから一括登録」で1タップです。</div>`;
+}
+function fixedShift(n){ viewMonth=shiftKey(viewMonth,n); refreshSub(); }
+function toggleFixedPaid(id){
+  const m=DATA.months[viewMonth]; const f=m.fixedCosts.find(x=>x.id===id);
+  if(f){ f.paid=!f.paid; saveData(); refreshSub(); }
+}
+function openSheetFixed(id){
+  const m=ensureMonth(viewMonth);
+  const f=id?m.fixedCosts.find(x=>x.id===id):null;
+  sheet(f?'固定費を編集':'固定費を追加',`
+    <div class="sheet-pad">
+      <div class="field"><label>項目名</label><input id="fx-name" value="${f?esc(f.name):''}" placeholder="家賃 など"></div>
+      <div class="field amt"><label>金額</label><input id="fx-amt" inputmode="numeric" value="${f?fmt(f.amount):''}"></div>
+      <button class="btn" onclick="saveFixed(${f?`'${f.id}'`:'null'})">保存</button>
+      ${f?`<button class="btn danger" style="margin-top:8px" onclick="delFixed('${f.id}')">削除</button>`:''}
+      <button class="btn sub" style="margin-top:8px" onclick="saveFixedAsTemplate()">定型リストにも追加</button>
+    </div>`);
+}
+function saveFixed(id){
+  const name=document.getElementById('fx-name').value.trim();
+  const amt=numOf('fx-amt');
+  if(!name||amt<=0){ toast('項目名と金額を入力してください','err'); return; }
+  const m=ensureMonth(viewMonth);
+  if(id){ const f=m.fixedCosts.find(x=>x.id===id); f.name=name; f.amount=amt; }
+  else m.fixedCosts.push({id:makeId('fix'),name,amount:amt,paid:false});
+  saveData(); closeSheet(); refreshSub(); toast('保存しました');
+}
+function saveFixedAsTemplate(){
+  const name=document.getElementById('fx-name').value.trim();
+  const amt=numOf('fx-amt');
+  if(!name||amt<=0){ toast('項目名と金額を入力してください','err'); return; }
+  DATA.fixedCostTemplates.push({id:makeId('fct'),name,amount:amt});
+  saveData(); toast('定型リストに追加しました');
+}
+function delFixed(id){
+  if(!confirm('削除しますか？')) return;
+  const m=DATA.months[viewMonth];
+  const i=m.fixedCosts.findIndex(x=>x.id===id);
+  if(i>=0){ m.fixedCosts.splice(i,1); saveData(); closeSheet(); refreshSub(); toast('削除しました'); }
+}
+function copyFixedTemplates(){
+  const t=DATA.fixedCostTemplates||[];
+  if(!t.length){ toast('定型リストが空です','err'); return; }
+  const m=ensureMonth(viewMonth);
+  if(m.fixedCosts.length && !confirm('既存の固定費に追加します。よろしいですか？')) return;
+  t.forEach(x=>m.fixedCosts.push({id:makeId('fix'),name:x.name,amount:x.amount,paid:false}));
+  saveData(); refreshSub(); toast(`${t.length}件を登録しました`);
+}
+function openSheetFixedTemplate(){
+  sheet('定型を追加',`<div class="sheet-pad">
+    <div class="field"><label>項目名</label><input id="ft-name" placeholder="家賃 など"></div>
+    <div class="field amt"><label>金額</label><input id="ft-amt" inputmode="numeric"></div>
+    <button class="btn" onclick="addFixedTemplate()">追加</button></div>`);
+}
+function addFixedTemplate(){
+  const name=document.getElementById('ft-name').value.trim(), amt=numOf('ft-amt');
+  if(!name||amt<=0){ toast('入力してください','err'); return; }
+  DATA.fixedCostTemplates.push({id:makeId('fct'),name,amount:amt});
+  saveData(); closeSheet(); refreshSub(); toast('追加しました');
+}
+function delFixedTemplate(i){
+  if(!confirm('定型リストから削除しますか？')) return;
+  DATA.fixedCostTemplates.splice(i,1); saveData(); refreshSub();
+}
+
+/* --- カテゴリー編集 --- */
+let catEditType='expense';
+function subCats(){
+  const list = catEditType==='income'?DATA.meta.incomeCategories:DATA.meta.expenseCategories;
+  return `<div class="mini-seg">
+      <button class="${catEditType==='expense'?'on':''}" onclick="setCatEditType('expense')">支出</button>
+      <button class="${catEditType==='income'?'on':''}" onclick="setCatEditType('income')">収入</button>
+    </div>
+    ${list.map((c,i)=>`<div class="list-row">
+      ${catIcon(c,'ic')}
+      <div class="lr-main"><div class="lr-name">${esc(c)}</div></div>
+      <button class="chev" onclick="moveCat(${i},-1)">▲</button>
+      <button class="chev" onclick="moveCat(${i},1)">▼</button>
+      <button class="chev" onclick="openSheetCatEdit(${i})">${svg('edit','#b5b5ad')}</button>
+    </div>`).join('')}
+    <div class="sheet-pad"><button class="btn" onclick="openSheetCatEdit(-1)">＋ カテゴリーを追加</button></div>
+    <div class="note">アイコンと色も選べます。使わないカテゴリーは削除すると入力画面がすっきりします（過去データはそのまま残ります）。</div>`;
+}
+function setCatEditType(t){ catEditType=t; refreshSub(); }
+function moveCat(i,d){
+  const list=catEditType==='income'?DATA.meta.incomeCategories:DATA.meta.expenseCategories;
+  const j=i+d; if(j<0||j>=list.length) return;
+  [list[i],list[j]]=[list[j],list[i]]; saveData(); refreshSub();
+}
+let catEditIdx=-1, catEditIcon='tag', catEditColor='#9a9a92';
+function openSheetCatEdit(i){
+  const list=catEditType==='income'?DATA.meta.incomeCategories:DATA.meta.expenseCategories;
+  catEditIdx=i;
+  const name=i>=0?list[i]:'';
+  const st=i>=0?catStyle(name):{icon:'tag',color:'#9a9a92'};
+  catEditIcon=st.icon; catEditColor=st.color;
+  sheet(i>=0?'カテゴリーを編集':'カテゴリーを追加',`
+    <div class="sheet-pad">
+      <div class="field"><label>名前</label><input id="ce-name" value="${esc(name)}" placeholder="カテゴリー名"></div>
+      <div class="field"><label>アイコン</label><div class="icon-pick" id="ce-icons">
+        ${ICON_KEYS.map(k=>`<button class="${k===catEditIcon?'on':''}" data-k="${k}" onclick="pickIcon('${k}')">${svg(k,catEditColor)}</button>`).join('')}
+      </div></div>
+      <div class="field"><label>色</label><div class="color-pick" id="ce-colors">
+        ${COLOR_KEYS.map(c=>`<button class="${c===catEditColor?'on':''}" data-c="${c}" style="background:${c}" onclick="pickColor('${c}')"></button>`).join('')}
+      </div></div>
+      <button class="btn" onclick="saveCat()">保存</button>
+      ${i>=0?`<button class="btn danger" style="margin-top:8px" onclick="delCat(${i})">削除</button>`:''}
+    </div>`);
+}
+function pickIcon(k){
+  catEditIcon=k;
+  document.querySelectorAll('#ce-icons button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+}
+function pickColor(c){
+  catEditColor=c;
+  document.querySelectorAll('#ce-colors button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));
+  document.querySelectorAll('#ce-icons button svg').forEach(s=>s.setAttribute('stroke',c));
+}
+function saveCat(){
+  const name=document.getElementById('ce-name').value.trim();
+  if(!name){ toast('名前を入力してください','err'); return; }
+  const list=catEditType==='income'?DATA.meta.incomeCategories:DATA.meta.expenseCategories;
+  if(catEditIdx>=0){
+    const old=list[catEditIdx];
+    if(old!==name){
+      Object.values(DATA.months).forEach(m=>{
+        m.expense.forEach(e=>{ if(e.cat===old) e.cat=name; });
+        m.income.forEach(e=>{ if(e.cat===old) e.cat=name; });
+      });
+      if(DATA.meta.monthlyBudgets[old]!=null){
+        DATA.meta.monthlyBudgets[name]=DATA.meta.monthlyBudgets[old];
+        delete DATA.meta.monthlyBudgets[old];
+      }
+      (DATA.meta.quickItems||[]).forEach(q=>{ if(q.cat===old) q.cat=name; });
+    }
+    list[catEditIdx]=name;
+  }else{
+    if(list.indexOf(name)>=0){ toast('同じ名前があります','err'); return; }
+    list.push(name);
+  }
+  DATA.meta.catStyle[name]={icon:catEditIcon,color:catEditColor};
+  saveData(); closeSheet(); refreshSub(); renderView(); toast('保存しました');
+}
+function delCat(i){
+  const list=catEditType==='income'?DATA.meta.incomeCategories:DATA.meta.expenseCategories;
+  if(!confirm(`「${list[i]}」を一覧から削除しますか？（過去の記録は残ります）`)) return;
+  list.splice(i,1); saveData(); closeSheet(); refreshSub(); renderView(); toast('削除しました');
+}
+
+/* --- データ・同期 --- */
+function subData(){
+  const signed=!!(fbUser&&fbUser.email);
+  return `<div class="sheet-pad">
+    <div class="sum-box wide" style="margin-bottom:10px">
+      <span class="lbl">クラウド同期</span>
+      <span class="sync-pill ${syncState==='ok'?'ok':(syncState==='ng'?'ng':'')}"><span class="dot"></span>${esc(syncMsg)}</span>
+    </div>
+    <div class="sum-box wide" style="margin-bottom:14px">
+      <span class="lbl">アカウント</span>
+      <span style="font-size:13px">${signed?esc(fbUser.email):'未ログイン'}</span>
+    </div>
+    ${signed
+      ? `<button class="btn sub" onclick="doSignOut()">ログアウト（この端末のデータは残ります）</button>`
+      : `<button class="btn" onclick="showLogin()">ログインして同期を始める</button>`}
+    <div class="note" style="padding:10px 0 14px">
+      同じアカウントでログインした端末どうしが自動同期されます。スマホで入力 → PCで開くだけで反映（再入力不要）。
+      オフラインのときは端末内に保存され、次にオンラインになったとき送信されます。
+    </div>
+    ${syncState==='ng'&&signed?`
+    <div style="border:1px solid #f0d8a8;background:#fffaf0;border-radius:12px;padding:12px 14px;margin-bottom:14px">
+      <b style="font-size:13px">同期が止まっています（Firebaseのルール）</b>
+      <div class="note" style="padding:6px 0 8px">
+        Firebase Console → Realtime Database → 「ルール」に下のJSONを貼り付けて公開してください。
+        「ログインした本人だけが自分のデータを読み書きできる」設定です。
+      </div>
+      <pre style="font-size:11px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;line-height:1.5">${esc(rulesJSON())}</pre>
+      <button class="btn sub" style="height:40px;font-size:14px" onclick="copyRules()">ルールをコピー</button>
+    </div>`:''}
+    <button class="btn line" onclick="forcePush()">${'今すぐクラウドへ送信'}</button>
+    <div style="height:10px"></div>
+    <button class="btn sub" onclick="exportJSON()">バックアップを保存（JSON）</button>
+    <div style="height:8px"></div>
+    <button class="btn sub" onclick="exportCSV()">CSVで書き出し</button>
+    <div style="height:8px"></div>
+    <label class="btn sub" style="display:flex;align-items:center;justify-content:center;cursor:pointer">
+      バックアップから復元
+      <input type="file" accept="application/json" style="display:none" onchange="importJSON(event)">
+    </label>
+    <div style="height:22px"></div>
+    <button class="btn danger" onclick="resetAll()">全データを削除</button>
+    <div class="note" style="padding:12px 0 0">削除するとこの端末とクラウドの両方から消えます。念のため先にバックアップを保存してください。</div>
+  </div>`;
+}
+function rulesJSON(){
+  return `{
+  "rules": {
+    "moneyflow": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}`;
+}
+function copyRules(){
+  const t=rulesJSON();
+  if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('コピーしました'),()=>toast('コピーできません','err'));
+  else toast('コピーできません','err');
+}
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(DATA,null,2)],{type:'application/json'});
+  dl(blob,`kakeibo-backup-${todayStr()}.json`);
+}
+function exportCSV(){
+  let csv='﻿日付,種別,カテゴリー,金額,メモ\n';
+  Object.keys(DATA.months).sort().forEach(k=>{
+    const m=DATA.months[k];
+    m.income.forEach(e=>csv+=`${e.date},収入,${e.cat},${e.amount},"${(e.detail||'').replace(/"/g,'""')}"\n`);
+    m.expense.forEach(e=>csv+=`${e.date},支出,${e.cat},${e.amount},"${(e.detail||'').replace(/"/g,'""')}"\n`);
+    m.fixedCosts.forEach(f=>csv+=`${k.slice(0,4)}-${k.slice(4)}-01,固定費,${f.name},${f.amount},\n`);
+    m.savings.forEach(s=>csv+=`${s.date},${s.type==='withdraw'?'貯金引出':'貯金'},貯金,${s.amount},"${(s.detail||'')}"\n`);
+  });
+  dl(new Blob([csv],{type:'text/csv'}),`kakeibo-${todayStr()}.csv`);
+}
+function dl(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('書き出しました');
+}
+function importJSON(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      let p=JSON.parse(e.target.result);
+      if(p.schemaVersion===2) p=migrate2to3(p);
+      if(p.schemaVersion!==3) throw new Error('形式が違います');
+      if(!confirm('現在のデータを置き換えます。よろしいですか？')) return;
+      DATA=normalize(p); saveData(); renderAll(); refreshSub(); toast('復元しました');
+    }catch(err){ toast('読み込み失敗: '+err.message,'err'); }
+  };
+  r.readAsText(f);
+}
+function resetAll(){
+  if(!confirm('本当に全データを削除しますか？')) return;
+  if(!confirm('元に戻せません。実行しますか？')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  DATA=normalize(JSON.parse(JSON.stringify(SEED)));
+  saveData(); renderAll(); closeSub(); toast('削除しました');
+}
+function subInit(){
+  return `<div class="sheet-pad">
+    <div class="field amt"><label>初期残高（家計簿を始めた時点の手持ち）</label>
+      <input id="in-bal" inputmode="numeric" value="${fmt(DATA.meta.initialBalance||0)}"></div>
+    <div class="field amt"><label>初期貯金額</label>
+      <input id="in-sav" inputmode="numeric" value="${fmt(DATA.meta.initialSavings||0)}"></div>
+    <div class="field amt"><label>貯金目標額</label>
+      <input id="in-goal" inputmode="numeric" value="${fmt(DATA.meta.savingsGoal||0)}"></div>
+    <button class="btn" onclick="saveInit()">保存</button>
+  </div>`;
+}
+function saveInit(){
+  DATA.meta.initialBalance=numOf('in-bal');
+  DATA.meta.initialSavings=numOf('in-sav');
+  DATA.meta.savingsGoal=numOf('in-goal');
+  saveData(); refreshSub(); renderView(); toast('保存しました');
+}
+
+/* =========================================================================
+   10. シート（モーダル）
+   ========================================================================= */
+function sheet(title,body,actions){
+  document.getElementById('sheet').innerHTML=
+    `<div class="sheet-head">
+       <button onclick="closeSheet()">閉じる</button>
+       <h3 style="text-align:center">${esc(title)}</h3>
+       ${actions||'<span style="width:52px"></span>'}
+     </div>${body}`;
+  document.getElementById('sheet-wrap').classList.add('on');
+}
+function closeSheet(){ document.getElementById('sheet-wrap').classList.remove('on'); }
+
+/* 明細の編集 */
+let editRef=null;
+function openEdit(kind,k,id){
+  const m=DATA.months[k]; if(!m) return;
+  const arr = kind==='income'?m.income:(kind==='savings'?m.savings:m.expense);
+  const e=arr.find(x=>x.id===id); if(!e) return;
+  editRef={kind,k,id};
+  const cats = kind==='income'?DATA.meta.incomeCategories:DATA.meta.expenseCategories;
+  sheet('記録を編集',`
+    <div class="sheet-pad">
+      <div class="field amt"><label>金額</label><input id="ed-amt" inputmode="numeric" value="${fmt(e.amount)}"></div>
+      <div class="field"><label>日付</label><input id="ed-date" type="date" value="${e.date}"></div>
+      <div class="field"><label>メモ</label><input id="ed-memo" value="${esc(e.detail||'')}"></div>
+      ${kind!=='savings'?`<div class="field"><label>カテゴリー</label>
+        <div class="chips" id="ed-cats">
+          ${cats.map(c=>`<button class="chip ${c===e.cat?'on':''}" data-c="${esc(c)}" onclick="pickEditCat(this)">${esc(c)}</button>`).join('')}
+        </div></div>`:''}
+      <button class="btn" onclick="saveEdit()">保存</button>
+      <button class="btn danger" style="margin-top:8px" onclick="deleteEdit()">削除</button>
+    </div>`);
+  editCat=e.cat;
+}
+let editCat='';
+function pickEditCat(btn){
+  editCat=btn.dataset.c;
+  document.querySelectorAll('#ed-cats .chip').forEach(b=>b.classList.toggle('on',b===btn));
+}
+function saveEdit(){
+  if(!editRef) return;
+  const {kind,k,id}=editRef;
+  const m=DATA.months[k];
+  const arr = kind==='income'?m.income:(kind==='savings'?m.savings:m.expense);
+  const i=arr.findIndex(x=>x.id===id); if(i<0) return;
+  const e=arr[i];
+  const amt=numOf('ed-amt');
+  if(amt<=0){ toast('金額を入力してください','err'); return; }
+  const newDate=document.getElementById('ed-date').value||e.date;
+  e.amount=amt; e.detail=document.getElementById('ed-memo').value.trim();
+  if(kind!=='savings') e.cat=editCat||e.cat;
+  const nk=monthKeyFromDate(newDate);
+  e.date=newDate;
+  if(nk!==k){                       // 月をまたぐ移動
+    arr.splice(i,1);
+    const nm=ensureMonth(nk);
+    (kind==='income'?nm.income:(kind==='savings'?nm.savings:nm.expense)).push(e);
+  }
+  saveData(); closeSheet(); renderView(); toast('保存しました');
+}
+function deleteEdit(){
+  if(!editRef||!confirm('この記録を削除しますか？')) return;
+  const {kind,k,id}=editRef;
+  const m=DATA.months[k];
+  const arr = kind==='income'?m.income:(kind==='savings'?m.savings:m.expense);
+  const i=arr.findIndex(x=>x.id===id);
+  if(i>=0){ arr.splice(i,1); saveData(); closeSheet(); renderView(); toast('削除しました'); }
+}
+
+/* 予算設定 */
+function openSheetBudgetSetup(){
+  const k=viewMonth, t=totals(k);
+  const suggest=Math.max(0,t.income-t.fixed-(DATA.meta.autoSave||0));
+  sheet('予算・先取り貯金',`
+    <div class="sheet-pad">
+      <div class="field amt"><label>1ヶ月の予算合計（変動費）※0でカテゴリー予算の合計を使用</label>
+        <input id="bs-total" inputmode="numeric" value="${fmt(DATA.meta.budgetTotal||0)}"></div>
+      <div class="field amt"><label>毎月の先取り貯金</label>
+        <input id="bs-auto" inputmode="numeric" value="${fmt(DATA.meta.autoSave||0)}"></div>
+      <button class="btn line" onclick="document.getElementById('bs-total').value='${fmt(suggest)}'">
+        今月の収入から自動計算（${fmt(suggest)}円）</button>
+      <div class="note" style="padding:10px 0">収入 ${fmt(t.income)}円 − 固定費 ${fmt(t.fixed)}円 − 先取り貯金 ${fmt(DATA.meta.autoSave||0)}円</div>
+      <button class="btn" onclick="saveBudgetSetup()">保存</button>
+    </div>`);
+}
+function saveBudgetSetup(){
+  DATA.meta.budgetTotal=numOf('bs-total');
+  DATA.meta.autoSave=numOf('bs-auto');
+  saveData(); closeSheet(); renderView(); toast('保存しました');
+}
+function openSheetCatBudget(cat){
+  const cur=(DATA.meta.monthlyBudgets||{})[cat]||0;
+  const k=viewMonth;
+  const last3=[1,2,3].map(i=>catAgg(shiftKey(k,-i),'expense')[cat]||0);
+  const avg=Math.round(last3.reduce((a,b)=>a+b,0)/3);
+  sheet(`${cat} の予算`,`
+    <div class="sheet-pad">
+      <div class="field amt"><label>月の予算</label><input id="cb-amt" inputmode="numeric" value="${cur?fmt(cur):''}" placeholder="0"></div>
+      <div class="note" style="padding:0 0 10px">直近3ヶ月の平均 ${fmt(avg)}円
+        ${avg>0?`<button class="chip" style="margin-left:8px" onclick="document.getElementById('cb-amt').value='${fmt(avg)}'">平均を使う</button>`:''}
+        ${avg>0?`<button class="chip" style="margin-left:6px" onclick="document.getElementById('cb-amt').value='${fmt(Math.round(avg*0.9))}'">−10%で節約</button>`:''}
+      </div>
+      <button class="btn" onclick="saveCatBudget('${esc(cat)}')">保存</button>
+      ${cur?`<button class="btn sub" style="margin-top:8px" onclick="clearCatBudget('${esc(cat)}')">予算を解除</button>`:''}
+    </div>`);
+}
+function saveCatBudget(cat){
+  const v=numOf('cb-amt');
+  DATA.meta.monthlyBudgets=DATA.meta.monthlyBudgets||{};
+  if(v>0) DATA.meta.monthlyBudgets[cat]=v; else delete DATA.meta.monthlyBudgets[cat];
+  saveData(); closeSheet(); renderView(); toast('保存しました');
+}
+function clearCatBudget(cat){
+  delete DATA.meta.monthlyBudgets[cat];
+  saveData(); closeSheet(); renderView(); toast('解除しました');
+}
+
+/* よく使う入力 */
+function openSheetQuickManage(){
+  const q=DATA.meta.quickItems||[];
+  sheet('よく使う入力',`
+    ${q.map((x,i)=>`<div class="list-row">${catIcon(x.cat,'ic')}
+      <div class="lr-main"><div class="lr-name">${esc(x.name)}</div>
+        <div class="lr-sub">${esc(x.cat)} ・ ${x.type==='income'?'収入':'支出'}</div></div>
+      <div class="lr-val num">${fmt(x.amount)}円</div>
+      <button class="chev" onclick="delQuick(${i})">✕</button></div>`).join('')||'<div class="empty">未登録</div>'}
+    <div class="sheet-pad">
+      <div class="field"><label>名前</label><input id="q-name" placeholder="コンビニ昼食 など"></div>
+      <div class="field amt"><label>金額</label><input id="q-amt" inputmode="numeric"></div>
+      <div class="field"><label>カテゴリー</label>
+        <select id="q-cat">
+          ${DATA.meta.expenseCategories.map(c=>`<option value="${esc(c)}">${esc(c)}（支出）</option>`).join('')}
+          ${DATA.meta.incomeCategories.map(c=>`<option value="i:${esc(c)}">${esc(c)}（収入）</option>`).join('')}
+        </select></div>
+      <button class="btn" onclick="addQuick()">追加</button>
+      <div class="note" style="padding:10px 0 0">よく使う入力を登録すると、入力画面のワンタップで金額とメモがセットされます。</div>
+    </div>`);
+}
+function addQuick(){
+  const name=document.getElementById('q-name').value.trim();
+  const amt=numOf('q-amt');
+  let cat=document.getElementById('q-cat').value, type='expense';
+  if(cat.startsWith('i:')){ cat=cat.slice(2); type='income'; }
+  if(!name||amt<=0){ toast('名前と金額を入力してください','err'); return; }
+  DATA.meta.quickItems=DATA.meta.quickItems||[];
+  DATA.meta.quickItems.push({name,amount:amt,cat,type});
+  saveData(); openSheetQuickManage(); renderEntry(); toast('追加しました');
+}
+function delQuick(i){
+  DATA.meta.quickItems.splice(i,1); saveData(); openSheetQuickManage(); renderEntry();
+}
+
+/* 検索 */
+function openSearch(){
+  sheet('検索',`
+    <div class="sheet-pad">
+      <div class="field"><input id="sq" placeholder="メモ・カテゴリー・金額" oninput="runSearch()" autofocus></div>
+    </div>
+    <div id="sq-res"></div>`);
+  setTimeout(()=>{ const el=document.getElementById('sq'); if(el) el.focus(); },250);
+}
+function runSearch(){
+  const q=document.getElementById('sq').value.trim();
+  const box=document.getElementById('sq-res');
+  if(!q){ box.innerHTML=''; return; }
+  const res=[];
+  Object.keys(DATA.months).sort().reverse().forEach(k=>{
+    const m=DATA.months[k];
+    const scan=(arr,kind)=>arr.forEach(e=>{
+      const s=`${e.cat} ${e.detail||''} ${e.amount}`;
+      if(s.indexOf(q)>=0) res.push({...e,kind,k});
+    });
+    scan(m.expense,'expense'); scan(m.income,'income');
+  });
+  const total=res.filter(r=>r.kind==='expense').reduce((s,r)=>s+r.amount,0);
+  box.innerHTML=`<div class="sheet-pad" style="padding-top:0">
+      <div class="sum-box"><span class="lbl">${res.length}件 の支出合計</span><span class="val num">${fmt(total)}円</span></div></div>`
+    + (res.slice(0,200).map(r=>`<button class="list-row" onclick="closeSheet();openEdit('${r.kind}','${r.k}','${r.id}')">
+        ${catIcon(r.cat,'ic')}
+        <div class="lr-main"><div class="lr-name">${esc(r.cat)}${r.detail?' '+esc(r.detail):''}</div>
+          <div class="lr-sub">${esc(r.date)}</div></div>
+        <div class="lr-val num" style="color:${r.kind==='income'?'var(--blue)':'var(--red)'}">${fmt(r.amount)}円</div>
+      </button>`).join('')||'<div class="empty">見つかりません</div>');
+}
+
+/* トースト */
+let toastT=null;
+function toast(msg,type){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast on'+(type==='err'?' err':'');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>el.className='toast'+(type==='err'?' err':''),1900);
+}
+
+/* =========================================================================
+   11. クラウド同期（Firebase Realtime Database）
+   ========================================================================= */
+const FIREBASE_CONFIG={
+  apiKey:            "AIzaSyBGHwd5W4XXtBL5GJikTtfRSb5d1w-tqgQ",
+  authDomain:        "kakeibo-49416.firebaseapp.com",
+  databaseURL:       "https://kakeibo-49416-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:         "kakeibo-49416",
+  storageBucket:     "kakeibo-49416.firebasestorage.app",
+  messagingSenderId: "120584098738",
+  appId:             "1:120584098738:web:1f372503f427191e424aab"
+};
+/* データはログインしたアカウント（uid）ごとに保存される。
+   apiKey は公開して問題のない識別子で、守るのは Realtime Database のルール（rulesJSON参照）。 */
+let AUTHM=null, DBM=null, fbAuth=null, fbDB=null;
+let fbUser=null, fbRef=null, fbSet=null, unsubDB=null;
+let suppressNext=false, pushTimer=null;
+const LOCAL_ONLY_KEY='kakeibo-local-only';
+
+function countEntries(d){
+  let n=0;
+  Object.values((d&&d.months)||{}).forEach(m=>{
+    n+=(m.income||[]).length+(m.expense||[]).length+(m.fixedCosts||[]).length+(m.savings||[]).length;
+  });
+  return n;
+}
+
+function setSync(state,msg){
+  syncState=state; syncMsg=msg;
+  if(view==='menu') renderMenu();
+  const sub=document.getElementById('sub-body');
+  if(sub && sub.dataset.sub==='data') refreshSub();
+}
+async function initSync(){
+  setSync('...','接続中…');
+  try{
+    const {initializeApp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    AUTHM=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+    DBM  =await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+    const app=initializeApp(FIREBASE_CONFIG);
+    fbAuth=AUTHM.getAuth(app);
+    fbDB  =DBM.getDatabase(app);
+    await AUTHM.setPersistence(fbAuth,AUTHM.browserLocalPersistence).catch(()=>{});
+    AUTHM.onAuthStateChanged(fbAuth,u=>{
+      fbUser=u;
+      if(u){ hideLogin(); attachDB(u.uid); }
+      else{
+        detachDB();
+        setSync('ng','未ログイン（この端末のみ）');
+        if(localStorage.getItem(LOCAL_ONLY_KEY)!=='1') showLogin();
+      }
+      renderView(); refreshSub();
+    });
+  }catch(e){
+    console.warn('[sync]',e);
+    setSync('ng','オフライン（端末内保存）');
+  }
+}
+function attachDB(uid){
+  detachDB();
+  try{
+    fbRef=DBM.ref(fbDB,`moneyflow/${uid}/data`);
+    fbSet=DBM.set;
+    setSync('...','同期中…');
+    unsubDB=DBM.onValue(fbRef,snap=>{
+      if(suppressNext){ suppressNext=false; setSync('ok','同期済み'); return; }
+      const remote=snap.val();
+      if(!remote||remote.schemaVersion!==3){
+        setSync('ok','同期済み');
+        if(countEntries(DATA)>0) pushCloud();     // クラウドが空なら手元のデータで初期化
+        return;
+      }
+      if((remote._updatedAt||0)>(DATA._updatedAt||0)){
+        const rn=countEntries(remote), ln=countEntries(DATA);
+        if(ln>20 && rn<ln/2){
+          setSync('ng','クラウドのデータが少ない状態です');
+          if(!confirm(`クラウドのデータ(${rn}件)がこの端末(${ln}件)より大幅に少ないです。\n上書きして受け取りますか？\n\n「キャンセル」を押すと、この端末のデータをクラウドへ送ります。`)){
+            pushCloud(); return;
+          }
+        }
+        DATA=normalize(remote);
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(DATA));
+        renderAll(); refreshSub();
+        setSync('ok','他の端末から受信');
+        toast('☁ 他の端末の入力を反映しました');
+      }else setSync('ok','同期済み');
+    },err=>{
+      const perm=/permission/i.test(err&&err.message||'');
+      setSync('ng',perm?'同期エラー（ルール未設定）':'同期エラー');
+      console.warn(err);
+    });
+  }catch(e){
+    console.warn('[db]',e);
+    setSync('ng','同期エラー');
+  }
+}
+function detachDB(){
+  if(unsubDB){ try{unsubDB();}catch(e){} unsubDB=null; }
+  fbRef=null; fbSet=null;
+}
+function pushCloud(){
+  if(!fbSet||!fbRef) return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(async()=>{
+    try{
+      DATA._updatedAt=Date.now();
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(DATA));
+      suppressNext=true;
+      await fbSet(fbRef,JSON.parse(JSON.stringify(DATA)));
+      setSync('ok','同期済み '+new Date().toTimeString().slice(0,5));
+    }catch(e){ suppressNext=false; setSync('ng','送信できませんでした'); }
+  },600);
+}
+/* --- ログイン --- */
+function showLogin(){
+  document.getElementById('login').classList.add('on');
+  const e=document.getElementById('lg-err'); if(e) e.textContent='';
+}
+function hideLogin(){ document.getElementById('login').classList.remove('on'); }
+function loginErr(msg){ document.getElementById('lg-err').textContent=msg; }
+function authMsg(code){
+  const m={
+    'auth/invalid-email':'メールアドレスの形式が正しくありません',
+    'auth/missing-password':'パスワードを入力してください',
+    'auth/weak-password':'パスワードは6文字以上にしてください',
+    'auth/email-already-in-use':'このメールは登録済みです。「ログイン」を押してください',
+    'auth/invalid-credential':'メールまたはパスワードが違います',
+    'auth/wrong-password':'パスワードが違います',
+    'auth/user-not-found':'アカウントがありません。「アカウントを作る」を押してください',
+    'auth/too-many-requests':'試行が多すぎます。少し待ってからお試しください',
+    'auth/network-request-failed':'ネットワークに接続できません',
+    'auth/operation-not-allowed':'Firebase Consoleで「メール／パスワード」を有効にしてください',
+    'auth/configuration-not-found':'Firebase Console → Authentication →「始める」→ メール／パスワードを有効にしてください',
+    'auth/admin-restricted-operation':'新規登録が制限されています。Consoleの設定を確認してください'
+  };
+  return m[code]||('エラー: '+code);
+}
+function loginInputs(){
+  return {mail:document.getElementById('lg-mail').value.trim(),
+          pass:document.getElementById('lg-pass').value};
+}
+async function doLogin(){
+  if(!fbAuth){ loginErr('接続中です。少し待ってからお試しください'); return; }
+  const {mail,pass}=loginInputs();
+  if(!mail||!pass){ loginErr('メールとパスワードを入力してください'); return; }
+  loginErr('ログイン中…');
+  try{
+    await AUTHM.signInWithEmailAndPassword(fbAuth,mail,pass);
+    localStorage.removeItem(LOCAL_ONLY_KEY);
+    toast('ログインしました');
+  }catch(e){ loginErr(authMsg(e.code||e.message)); }
+}
+async function doSignup(){
+  if(!fbAuth){ loginErr('接続中です。少し待ってからお試しください'); return; }
+  const {mail,pass}=loginInputs();
+  if(!mail||!pass){ loginErr('メールとパスワードを入力してください'); return; }
+  loginErr('作成中…');
+  try{
+    await AUTHM.createUserWithEmailAndPassword(fbAuth,mail,pass);
+    localStorage.removeItem(LOCAL_ONLY_KEY);
+    toast('アカウントを作成しました');
+  }catch(e){ loginErr(authMsg(e.code||e.message)); }
+}
+async function doSignOut(){
+  if(!fbAuth) return;
+  if(!confirm('ログアウトしますか？（この端末のデータは残ります）')) return;
+  localStorage.setItem(LOCAL_ONLY_KEY,'1');
+  try{ await AUTHM.signOut(fbAuth); }catch(e){}
+  toast('ログアウトしました');
+}
+function useLocalOnly(){
+  localStorage.setItem(LOCAL_ONLY_KEY,'1');
+  hideLogin();
+  setSync('ng','この端末のみ（未ログイン）');
+}
+function forcePush(){
+  if(!fbSet){ toast('ログインしていません','err'); return; }
+  pushCloud(); toast('送信しました');
+}
+
+/* =========================================================================
+   12. 起動
+   ========================================================================= */
+function init(){
+  DATA=loadData();
+  ensureMonth(monthKeyFromDate(todayStr()));
+  entryCalMonth=monthKeyFromDate(entryDate);
+  entryCatE=DATA.meta.expenseCategories[0]||'';
+  entryCatI=DATA.meta.incomeCategories[0]||'';
+  renderTabs(); renderHeader(); renderEntry();
+  setAmount(0);
+  initSync();
+  if(navigator.storage&&navigator.storage.persist){
+    navigator.storage.persisted().then(p=>{ if(!p) navigator.storage.persist().catch(()=>{}); });
+  }
+  document.getElementById('entry-memo').addEventListener('keydown',e=>{ if(e.key==='Enter') submitEntry(); });
+  document.getElementById('entry-amount').addEventListener('keydown',e=>{ if(e.key==='Enter') submitEntry(); });
+  document.getElementById('lg-pass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+}
+window.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
